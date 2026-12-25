@@ -49,6 +49,25 @@ All names, numbers and codes in the screenshots are made up.
 
 The cost of this choice: clearing browser data removes the accounts, and they do not follow you to another device. Safari can also remove them after a week without a visit, unless the site is on the Home Screen.
 
+## How data is stored
+
+There is no database. The browser keeps two entries in `localStorage`, and nothing is copied to a server.
+
+| Key | Holds |
+| --- | --- |
+| `pay:accounts` | The name, and a list of 1 to 20 payment methods |
+| `pay:theme` | The chosen theme, such as `green` |
+
+A payment method is one of three kinds. All of them have an `id` that is unique in the list.
+
+| Kind | Fields |
+| --- | --- |
+| `account` | `provider`, `number`, `holder`, and `customName` for a bank that is not on the list |
+| `link` | `provider`, `url` |
+| `qris` | `payload`, the text inside the QRIS code |
+
+The types and the validator are in [`src/shared/page.ts`](src/shared/page.ts). Saved data goes through the same validator as the form each time the app opens.
+
 ## How it is built
 
 The app is one small Cloudflare Worker written in TypeScript. [Hono](https://hono.dev) renders the page with JSX in the visitor's language. The browser runs small TypeScript modules and no framework.

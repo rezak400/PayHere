@@ -1,8 +1,27 @@
-# Bayar Disini / Pay Here
+<p align="center">
+  <a href="https://pay.zatech.id"><img src="public/og/en.png" alt="Pay Here: your account numbers, ready to send" width="720"></a>
+</p>
 
-**[pay.zatech.id](https://pay.zatech.id)**
+<h1 align="center">Pay Here</h1>
 
-"What's your account number?" is a question you answer again and again. Bayar Disini keeps your bank accounts, e-wallets and QRIS in your browser. Tap the ones you want to share, and the WhatsApp message is already written.
+<p align="center">
+  Known as <b>Bayar Disini</b> in Indonesia.<br>
+  Save your bank accounts, e-wallets and QRIS once. Send them on WhatsApp in a tap.
+</p>
+
+<p align="center">
+  <a href="https://pay.zatech.id"><b>Open the app</b></a> ·
+  <a href="#privacy-by-design">Privacy</a> ·
+  <a href="#how-it-is-built">How it is built</a> ·
+  <a href="#run-it-locally">Run it locally</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/rezak400/PayHere/actions/workflows/ci.yml"><img src="https://github.com/rezak400/PayHere/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2536d9" alt="MIT license"></a>
+</p>
+
+"What's your account number?" is a question you answer again and again. Pay Here keeps your accounts in your browser. Tap the ones you want to share, and the message is already written.
 
 It is free, it needs no sign-up, and it speaks 10 languages. **Your accounts never leave your browser until you share them.**
 
@@ -57,6 +76,8 @@ Some decisions that shaped the code:
 You need Node.js 24 or later. No Cloudflare account is needed.
 
 ```sh
+git clone https://github.com/rezak400/PayHere.git
+cd PayHere
 npm install
 npm run dev
 ```
@@ -82,6 +103,10 @@ To test the production build, which has the lock on sending data, run `npx vite 
 ## Deploy
 
 Sign in with `npx cf auth login`, then run `npm run deploy`.
+
+## Contribute
+
+Bug reports, missing banks and translation fixes are welcome. [Open an issue](https://github.com/rezak400/PayHere/issues), or send a pull request after `npm test` and `npm run build` pass. Please use made-up account numbers in examples and screenshots.
 
 ## License
 

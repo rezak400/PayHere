@@ -1,10 +1,15 @@
 {
-  "name": "pay-zatech-id",
+  "name": "payhere",
   "version": "1.0.0",
   "description": "Save your bank accounts, e-wallets and QRIS in your browser, and send them on WhatsApp in a tap.",
   "private": true,
   "license": "MIT",
   "author": "Reza Dwiputra",
+  "homepage": "https://pay.zatech.id",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rezak400/PayHere.git"
+  },
   "type": "module",
   "scripts": {
     "dev": "cf dev -- --port 5183 --strictPort",

@@ -1,0 +1,35 @@
+{
+  "name": "pay-zatech-id",
+  "version": "1.0.0",
+  "description": "Put your bank accounts, e-wallets and QRIS on one page, and share one link.",
+  "private": true,
+  "license": "MIT",
+  "author": "Reza Dwiputra",
+  "type": "module",
+  "scripts": {
+    "db": "cf d1 migrations apply 00000000-0000-4000-8000-000000000001 --local",
+    "dev": "npm run db && cf dev -- --port 5183 --strictPort",
+    "types": "cf workers types",
+    "typecheck": "npm run types && tsc -p tsconfig.json && tsc -p tsconfig.client.json",
+    "test": "vitest run",
+    "build": "cf build",
+    "e2e": "node scripts/e2e.ts",
+    "e2e:ui": "node scripts/ui.ts",
+    "brand": "node scripts/brand.ts",
+    "deploy": "cf deploy"
+  },
+  "dependencies": {
+    "hono": "^5.0.5",
+    "jsqr": "^1.4.0",
+    "qrcode-generator": "^2.0.4"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.2.3",
+    "@types/node": "^26.6.12",
+    "cf": "^1.4.0",
+    "playwright": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

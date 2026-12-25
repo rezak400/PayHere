@@ -1,0 +1,117 @@
+import { describe, expect, test } from 'vitest'
+import { parseMethod, parsePageInput } from '../src/shared/page'
+import { linkIds, LINKS, normalizeLink } from '../src/shared/providers'
+import { fakeQris } from './fixtures'
+
+const account = (provider: string, number: string, extra = {}) =>
+  parseMethod({ kind: 'account', provider, number, holder: 'Rina Contoh', ...extra })
+
+describe('account numbers', () => {
+  test('keep only the digits of a bank number', () => {
+    expect(account('bca', '123-456 7890')).toEqual({
+      ok: true,
+      value: { kind: 'account', provider: 'bca', number: '1234567890', holder: 'Rina Contoh' },
+    })
+  })
+
+  test('reject a BCA number with nine digits', () => {
+    expect(account('bca', '123456789')).toEqual({ ok: false, error: [{ field: 'number', code: 'numberLength' }] })
+  })
+
+  test('reject letters instead of dropping them', () => {
+    expect(account('mandiri', '1234567890123x')).toEqual({ ok: false, error: [{ field: 'number', code: 'numberLength' }] })
+  })
+
+  test.each(['081200000000', '+62 812-0000-0000', '6281200000000', '62081200000000', '81200000000'])('write %s as an 08 number', (typed) => {
+    expect(account('gopay', typed)).toMatchObject({ ok: true, value: { number: '081200000000' } })
+  })
+
+  test('reject a landline for an e-wallet', () => {
+    expect(account('ovo', '0215550000')).toEqual({ ok: false, error: [{ field: 'number', code: 'phoneInvalid' }] })
+  })
+
+  test('need a bank name only for other banks', () => {
+    expect(account('other', '12345678')).toEqual({ ok: false, error: [{ field: 'customName', code: 'customNameRequired' }] })
+    expect(account('other', '12345678', { customName: 'Bank Contoh' })).toMatchObject({ ok: true, value: { customName: 'Bank Contoh' } })
+    expect(account('bca', '1234567890', { customName: 'Official' })).toEqual({
+      ok: true,
+      value: { kind: 'account', provider: 'bca', number: '1234567890', holder: 'Rina Contoh' },
+    })
+  })
+
+  test('reject a provider name inherited from Object', () => {
+    expect(account('constructor', '1234567890')).toEqual({ ok: false, error: [{ field: 'provider', code: 'methodInvalid' }] })
+  })
+})
+
+describe('payment links', () => {
+  test('get https when the scheme is missing, and lose their query and hash', () => {
+    expect(normalizeLink('paypal', 'paypal.me/rinacontoh?next=https://evil.example#x')).toBe('https://paypal.me/rinacontoh')
+  })
+
+  test.each([
+    ['paypal', 'http://paypal.me/rina'],
+    ['paypal', 'https://paypal.me.evil.example/rina'],
+    ['paypal', 'https://paypal.me@evil.example/rina'],
+    ['paypal', 'https://user@paypal.me/rina'],
+    ['paypal', 'https://www.paypal.com/cgi-bin/webscr'],
+    ['paypal', 'javascript:alert(1)'],
+    ['saweria', 'https://trakteer.id/rina'],
+    ['kofi', 'https://ko-fi.com/'],
+    ['danalink', 'https://link.dana.id/minta?full_url=https://evil.example/x'],
+  ] as const)('%s rejects %s', (provider, url) => {
+    expect(normalizeLink(provider, url)).toBeUndefined()
+  })
+
+  test('keep a DANA target that stays on dana.id', () => {
+    expect(normalizeLink('danalink', 'https://link.dana.id/minta?full_url=https://qr.dana.id/v1/000&utm=x')).toBe(
+      'https://link.dana.id/minta?full_url=https%3A%2F%2Fqr.dana.id%2Fv1%2F000',
+    )
+  })
+
+  test('accept the example shown in the form', () => {
+    const accepted = linkIds.filter((id) => id !== 'danalink').map((id) => normalizeLink(id, LINKS[id].example))
+    expect(accepted).toEqual([
+      'https://paypal.me/rina', 'https://wise.com/pay/me/rina', 'https://saweria.co/rina', 'https://trakteer.id/rina', 'https://ko-fi.com/rina',
+    ])
+  })
+})
+
+describe('a page', () => {
+  const valid = {
+    handle: ' Rina-Contoh ',
+    name: '  Rina\u202e   Contoh\n',
+    locale: 'en',
+    methods: [{ kind: 'qris', payload: fakeQris() }],
+    admin: true,
+  }
+
+  test('comes out clean, with nothing the caller added', () => {
+    expect(parsePageInput(valid)).toEqual({
+      ok: true,
+      value: { handle: 'rina-contoh', name: 'Rina Contoh', locale: 'en', methods: [{ kind: 'qris', payload: fakeQris() }] },
+    })
+  })
+
+  test('reports every problem at once, by field', () => {
+    const bad = { handle: 'bca', name: '', locale: 'xx', methods: [{ kind: 'account', provider: 'bca', number: '1', holder: '' }] }
+    expect(parsePageInput(bad)).toEqual({
+      ok: false,
+      error: [
+        { field: 'name', code: 'nameRequired' },
+        { field: 'handle', code: 'handleReserved' },
+        { field: 'locale', code: 'localeInvalid' },
+        { field: 'methods.0.number', code: 'numberLength' },
+        { field: 'methods.0.holder', code: 'holderRequired' },
+      ],
+    })
+  })
+
+  test('holds between 1 and 10 methods', () => {
+    expect(parsePageInput({ ...valid, methods: [] })).toEqual({ ok: false, error: [{ field: 'methods', code: 'methodsRequired' }] })
+    expect(parsePageInput({ ...valid, methods: Array(11).fill(valid.methods[0]) })).toEqual({
+      ok: false,
+      error: [{ field: 'methods', code: 'methodsMany' }],
+    })
+  })
+})

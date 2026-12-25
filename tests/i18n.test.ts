@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
-import { dictionaries } from '../src/shared/i18n'
-import { localeCodes } from '../src/shared/locales'
+import { dictionaries } from '../src/shared/i18n/index.ts'
+import { localeCodes } from '../src/shared/locales.ts'
 
 const slots = (text: string) => [...text.matchAll(/\{\w+\}/g)].map(([slot]) => slot).sort()
 

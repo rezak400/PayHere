@@ -1,21 +1,24 @@
-import { parseHandle, type Handle, type HandleError } from './handle'
-import { isLocale, type Locale } from './locales'
+import { parseHandle, type Handle, type HandleError } from './handle.ts'
+import { isLocale, type Locale } from './locales.ts'
 import {
   accountProvider, isAccountProviderId, isEwalletId, isLinkId, LINKS, normalizeLink, type AccountProviderId, type LinkId,
-} from './providers'
-import { parseQris, type QrisError } from './qris'
-import { err, isRecord, ok, type Result } from './result'
-import { cleanText } from './text'
+} from './providers.ts'
+import { parseQris, type QrisError } from './qris.ts'
+import { err, isRecord, ok, type Result } from './result.ts'
+import { cleanText } from './text.ts'
 
-export type AccountMethod = { kind: 'account'; provider: AccountProviderId; customName?: string; number: string; holder: string }
-export type LinkMethod = { kind: 'link'; provider: LinkId; url: string }
-export type QrisMethod = { kind: 'qris'; payload: string }
+/** Stays with a method through edits and reordering, so links that name it keep working. */
+export type MethodId = string & { readonly __brand: 'MethodId' }
+
+export type AccountMethod = { id: MethodId; kind: 'account'; provider: AccountProviderId; customName?: string; number: string; holder: string }
+export type LinkMethod = { id: MethodId; kind: 'link'; provider: LinkId; url: string }
+export type QrisMethod = { id: MethodId; kind: 'qris'; payload: string }
 export type PaymentMethod = AccountMethod | LinkMethod | QrisMethod
 
 export type PageInput = { handle: Handle; name: string; locale: Locale; methods: [PaymentMethod, ...PaymentMethod[]] }
 export type Page = Omit<PageInput, 'methods'> & { methods: PaymentMethod[]; updatedAt: number; cardVersion: number }
 
-export const MAX_METHODS = 10
+export const MAX_METHODS = 20
 export const MAX_NAME = 60
 
 export type MethodField = 'provider' | 'customName' | 'number' | 'holder' | 'url' | 'payload'
@@ -27,6 +30,13 @@ export type FieldError =
   | 'customNameRequired' | 'holderRequired' | 'numberRequired' | 'numberLength' | 'phoneInvalid' | 'linkInvalid'
 export type MethodIssue = { field: MethodField; code: FieldError }
 export type PageIssue = { field: 'handle' | 'name' | 'locale' | 'methods' | `methods.${number}.${MethodField}`; code: FieldError }
+
+export const isMethodId = (value: unknown): value is MethodId => typeof value === 'string' && /^[a-z0-9]{4}$/.test(value)
+
+export function newMethodId(methods: readonly PaymentMethod[]): MethodId {
+  const id = Array.from(crypto.getRandomValues(new Uint8Array(4)), (byte) => (byte % 36).toString(36)).join('')
+  return isMethodId(id) && !methods.some((method) => method.id === id) ? id : newMethodId(methods)
+}
 
 /** Digits only. Indonesian mobile numbers written as +62 or 62 become 08. */
 export function normalizeNumber(provider: AccountProviderId, input: string): string {
@@ -44,7 +54,8 @@ function parseNumber(provider: AccountProviderId, input: unknown): Result<string
 }
 
 export function parseMethod(input: unknown): Result<PaymentMethod, MethodIssue[]> {
-  if (!isRecord(input)) return err([{ field: 'provider', code: 'methodInvalid' }])
+  if (!isRecord(input) || !isMethodId(input.id)) return err([{ field: 'provider', code: 'methodInvalid' }])
+  const { id } = input
   switch (input.kind) {
     case 'account': {
       const { provider } = input
@@ -57,17 +68,17 @@ export function parseMethod(input: unknown): Result<PaymentMethod, MethodIssue[]
       const holder = cleanText(input.holder, MAX_NAME)
       if (!holder) issues.push({ field: 'holder', code: 'holderRequired' })
       if (!number.ok || issues.length) return err(issues)
-      return ok({ kind: 'account', provider, ...(provider === 'other' && { customName }), number: number.value, holder })
+      return ok({ id, kind: 'account', provider, ...(provider === 'other' && { customName }), number: number.value, holder })
     }
     case 'link': {
       const { provider } = input
       if (!isLinkId(provider)) return err([{ field: 'provider', code: 'methodInvalid' }])
       const url = typeof input.url === 'string' ? normalizeLink(provider, input.url) : undefined
-      return url ? ok({ kind: 'link', provider, url }) : err([{ field: 'url', code: 'linkInvalid' }])
+      return url ? ok({ id, kind: 'link', provider, url }) : err([{ field: 'url', code: 'linkInvalid' }])
     }
     case 'qris': {
       const qris = parseQris(input.payload)
-      return qris.ok ? ok({ kind: 'qris', payload: qris.value.payload }) : err([{ field: 'payload', code: qris.error }])
+      return qris.ok ? ok({ id, kind: 'qris', payload: qris.value.payload }) : err([{ field: 'payload', code: qris.error }])
     }
     default:
       return err([{ field: 'provider', code: 'methodInvalid' }])
@@ -91,9 +102,14 @@ export function parsePageInput(input: unknown): Result<PageInput, PageIssue[]> {
 
   const list = Array.isArray(raw.methods) ? raw.methods : []
   if (list.length > MAX_METHODS) issues.push({ field: 'methods', code: 'methodsMany' })
+  const ids = new Set<MethodId>()
   const methods = list.slice(0, MAX_METHODS).flatMap((item, index) => {
     const parsed = parseMethod(item)
-    if (parsed.ok) return [parsed.value]
+    if (parsed.ok && ids.has(parsed.value.id)) issues.push({ field: `methods.${index}.provider`, code: 'methodInvalid' })
+    if (parsed.ok) {
+      ids.add(parsed.value.id)
+      return [parsed.value]
+    }
     issues.push(...parsed.error.map(({ field, code }): PageIssue => ({ field: `methods.${index}.${field}`, code })))
     return []
   })

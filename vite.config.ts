@@ -5,6 +5,7 @@ const buildId = Date.now().toString(36)
 
 export default defineConfig(({ mode }) => ({
   define: { __BUILD_ID__: JSON.stringify(buildId) },
+  oxc: { jsx: { runtime: 'automatic', importSource: 'hono/jsx' } },
   plugins: mode === 'test' ? [] : [cloudflare()],
   environments: {
     client: {

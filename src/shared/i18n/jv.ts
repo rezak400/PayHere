@@ -1,4 +1,4 @@
-import type { Dict } from './en'
+import type { Dict } from './en.ts'
 
 export const jv: Dict = {
   brand: 'Bayar Disini',
@@ -14,8 +14,7 @@ export const jv: Dict = {
 
   chatQuestion: 'Nomer rekeningmu pira?',
   heroTitle: 'Njawab sepisan. Kirim siji link.',
-  heroBody: 'Kumpulna rekening bank, e-wallet, lan QRIS ing siji kaca. Sing arep mbayar kari nyalin nomere sepisan tutul. Gratis, ora usah ndhaptar.',
-  start: 'Gawe kacamu',
+  heroBody: 'Simpen rekening bank, e-wallet, lan QRIS sepisan wae. Tutul sing arep dibagekna, banjur pesen WhatsApp-e langsung dadi. Gratis, ora usah ndhaptar.',
   yourPages: 'Kacamu',
   view: 'Deleng',
   language: 'Basa',
@@ -25,7 +24,6 @@ export const jv: Dict = {
 
   buildTitle: 'Isinen slipmu',
   nameLabel: 'Jenengmu',
-  namePlaceholder: 'Jeneng sing dikenal wong',
   handleLabel: 'Link-mu',
   handleHint: 'Aksara, angka, lan tandha hubung.',
   handleChecking: 'Lagi dicek...',
@@ -61,9 +59,9 @@ export const jv: Dict = {
   remove: 'Busak',
   moveUp: 'Unggahna',
   moveDown: 'Udhunna',
-  pageLocale: 'Basa kaca',
-  pageLocaleHint: 'Dienggo kanggo pratinjau link. Pengunjung tetep ndeleng kaca nganggo basane dhewe.',
+  pageLocale: 'Basa pratinjau link',
   preview: 'Pratinjau',
+  example: 'Conto',
   previewEmpty: 'Jenengmu',
   publish: 'Terbitna kaca',
   publishing: 'Lagi diterbitna...',
@@ -92,11 +90,9 @@ export const jv: Dict = {
   makeYours: 'Gawe kacamu dhewe',
 
   share: 'Bagekna',
-  shareTitle: 'Bagekna kaca iki',
   shareVia: 'Bagekna liwat aplikasi',
   copyLink: 'Salin link',
   linkCopied: 'Link wis kasalin',
-  copyText: 'Salin dadi teks',
   storyImage: 'Gambar story',
   pageQr: 'Kodhe QR',
   embedTitle: 'Pasang ing website utawa README',
@@ -106,15 +102,23 @@ export const jv: Dict = {
   download: 'Undhuh',
   storyScan: 'Pindai kanggo mbayar',
 
-  request: 'Njaluk nganggo gunggung',
-  requestHint: 'Gunggunge ana ing link. Awake dhewe ora nyimpen.',
+  shareGreeting: 'Halo, iki rekening {name}:',
+  textQris: 'Pindai QR ing link ngisor iki',
+  pickHint: 'Tutul rekening sing arep dibagekna',
+  selected: '{count} dipilih',
+  selectAll: 'Pilih kabeh',
+  clearAll: 'Kosongna',
+  shareWhatsapp: 'Kirim menyang WhatsApp ({count})',
+  optional: 'opsional',
+  more: 'Cara liya kanggo mbagekna',
+  showAll: 'Tuduhna kabeh rekening',
+  viewAsPayer: 'Deleng kaya sing mbayar',
+  chooseToShare: 'Pilih rekening kanggo dibagekna',
   requestFor: 'Kanggo mbayar apa?',
   occasionMeal: 'Mangan bengi',
   occasionTrip: 'Piknik',
   occasionGift: 'Kado',
   occasionRent: 'Sewa',
-  requestShare: 'Bagekna panjalukan',
-  requestNeed: 'Isinen gunggunge utawa kanggo apa.',
 
   liveTitle: 'Kacamu wis dadi',
   keepLink: 'Simpen link edit saiki. Ing kene ora ana akun, dadi link sing ilang ora bisa dibalekake.',
@@ -129,7 +133,6 @@ export const jv: Dict = {
   deletePage: 'Busak kaca',
   deleteConfirm: 'Busak {handle} sateruse? Link-e langsung ora bisa dienggo.',
   deleteYes: 'Iya, busak',
-  deleted: 'Kaca wis dibusak',
   cancel: 'Batal',
 
   notFoundTitle: 'Link iki durung ana sing nganggo',
@@ -163,7 +166,7 @@ export const jv: Dict = {
   handleChars: 'Mung aksara, angka, lan siji tandha hubung ing antarane.',
   handleReserved: 'Link iki ora bisa dienggo. Coba liyane.',
   methodsRequired: 'Tambahna paling ora siji cara mbayar.',
-  methodsMany: 'Siji kaca paling akeh isi 10 cara mbayar.',
+  methodsMany: 'Siji kaca paling akeh isi 20 cara mbayar.',
   methodInvalid: 'Ana sing ora bener ing kene. Busak banjur tambahna maneh.',
   customNameRequired: 'Isinen jeneng banke.',
   holderRequired: 'Isinen jeneng sing nduwe rekening.',

@@ -1,5 +1,5 @@
-import { bankIds, ewalletIds, linkIds } from './providers'
-import { err, ok, type Result } from './result'
+import { bankIds, ewalletIds, linkIds } from './providers.ts'
+import { err, ok, type Result } from './result.ts'
 
 export type Handle = string & { readonly __brand: 'Handle' }
 export type HandleError = 'handleRequired' | 'handleLength' | 'handleChars' | 'handleReserved'

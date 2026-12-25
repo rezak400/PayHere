@@ -1,4 +1,4 @@
-import type { Dict } from './en'
+import type { Dict } from './en.ts'
 
 export const ar: Dict = {
   brand: 'Pay Here',
@@ -14,8 +14,7 @@ export const ar: Dict = {
 
   chatQuestion: 'ما رقم حسابك؟',
   heroTitle: 'أجب مرة واحدة. أرسل رابطًا واحدًا.',
-  heroBody: 'اجمع حساباتك البنكية ومحافظك الإلكترونية ورمز QRIS في صفحة واحدة. من يدفع لك ينسخ الرقم بلمسة واحدة. مجاني وبلا تسجيل.',
-  start: 'أنشئ صفحتك',
+  heroBody: 'احفظ حساباتك البنكية ومحافظك الإلكترونية ورمز QRIS مرة واحدة. المس ما تريد مشاركته فتصبح رسالة WhatsApp جاهزة للإرسال. مجاني وبلا تسجيل.',
   yourPages: 'صفحاتك',
   view: 'عرض',
   language: 'اللغة',
@@ -25,7 +24,6 @@ export const ar: Dict = {
 
   buildTitle: 'املأ قسيمتك',
   nameLabel: 'اسمك',
-  namePlaceholder: 'الاسم الذي يعرفك به الناس',
   handleLabel: 'رابطك',
   handleHint: 'حروف لاتينية وأرقام وشرطات.',
   handleChecking: 'جارٍ التحقق...',
@@ -61,9 +59,9 @@ export const ar: Dict = {
   remove: 'إزالة',
   moveUp: 'نقل لأعلى',
   moveDown: 'نقل لأسفل',
-  pageLocale: 'لغة الصفحة',
-  pageLocaleHint: 'تُستخدم في معاينة الرابط. يرى الزوار الصفحة بلغتهم.',
+  pageLocale: 'لغة معاينة الرابط',
   preview: 'معاينة',
+  example: 'مثال',
   previewEmpty: 'اسمك',
   publish: 'انشر الصفحة',
   publishing: 'جارٍ النشر...',
@@ -92,11 +90,9 @@ export const ar: Dict = {
   makeYours: 'أنشئ صفحتك الخاصة',
 
   share: 'مشاركة',
-  shareTitle: 'شارك هذه الصفحة',
   shareVia: 'شارك عبر تطبيق',
   copyLink: 'انسخ الرابط',
   linkCopied: 'تم نسخ الرابط',
-  copyText: 'انسخ كنص',
   storyImage: 'صورة للقصة',
   pageQr: 'رمز QR',
   embedTitle: 'ضعها في موقعك أو README',
@@ -106,15 +102,23 @@ export const ar: Dict = {
   download: 'تنزيل',
   storyScan: 'امسح للدفع',
 
-  request: 'اطلب مبلغًا محددًا',
-  requestHint: 'المبلغ موجود في الرابط. نحن لا نحفظه.',
+  shareGreeting: 'مرحبًا، هذه طرق الدفع إلى {name}:',
+  textQris: 'امسح رمز QR في الرابط أدناه',
+  pickHint: 'المس الحسابات التي تريد مشاركتها',
+  selected: 'تم اختيار {count}',
+  selectAll: 'اختر الكل',
+  clearAll: 'إلغاء الاختيار',
+  shareWhatsapp: 'أرسل عبر WhatsApp ({count})',
+  optional: 'اختياري',
+  more: 'طرق أخرى للمشاركة',
+  showAll: 'اعرض كل الحسابات',
+  viewAsPayer: 'اعرضها كما يراها الدافع',
+  chooseToShare: 'اختر حسابات للمشاركة',
   requestFor: 'مقابل ماذا؟',
   occasionMeal: 'عشاء',
   occasionTrip: 'رحلة',
   occasionGift: 'هدية',
   occasionRent: 'إيجار',
-  requestShare: 'شارك الطلب',
-  requestNeed: 'أدخل المبلغ أو سببه.',
 
   liveTitle: 'صفحتك جاهزة الآن',
   keepLink: 'احفظ رابط التعديل الآن. لا توجد حسابات هنا، لذلك لا يمكن استرجاع الرابط إذا ضاع.',
@@ -129,7 +133,6 @@ export const ar: Dict = {
   deletePage: 'احذف الصفحة',
   deleteConfirm: 'هل تريد حذف {handle} نهائيًا؟ يتوقف الرابط عن العمل فورًا.',
   deleteYes: 'نعم، احذفها',
-  deleted: 'تم حذف الصفحة',
   cancel: 'إلغاء',
 
   notFoundTitle: 'لا أحد يستخدم هذا الرابط بعد',
@@ -163,7 +166,7 @@ export const ar: Dict = {
   handleChars: 'استخدم الحروف اللاتينية والأرقام وشرطات مفردة فقط.',
   handleReserved: 'هذا الرابط محجوز. جرّب غيره.',
   methodsRequired: 'أضف طريقة دفع واحدة على الأقل.',
-  methodsMany: 'تتسع الصفحة لعشر طرق كحد أقصى.',
+  methodsMany: 'تتسع الصفحة لعشرين طريقة كحد أقصى.',
   methodInvalid: 'يوجد شيء غير صالح هنا. أزله ثم أضفه مرة أخرى.',
   customNameRequired: 'أدخل اسم البنك.',
   holderRequired: 'أدخل اسم صاحب الحساب.',

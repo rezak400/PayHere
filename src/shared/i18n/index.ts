@@ -1,16 +1,16 @@
-import type { Locale } from '../locales'
-import { ar } from './ar'
-import { en, type Dict } from './en'
-import { es } from './es'
-import { id } from './id'
-import { ja } from './ja'
-import { jv } from './jv'
-import { ko } from './ko'
-import { ms } from './ms'
-import { su } from './su'
-import { zh } from './zh'
+import type { Locale } from '../locales.ts'
+import { ar } from './ar.ts'
+import { en, type Dict } from './en.ts'
+import { es } from './es.ts'
+import { id } from './id.ts'
+import { ja } from './ja.ts'
+import { jv } from './jv.ts'
+import { ko } from './ko.ts'
+import { ms } from './ms.ts'
+import { su } from './su.ts'
+import { zh } from './zh.ts'
 
-export { fill } from './fill'
+export { fill } from './fill.ts'
 export type { Dict }
 
 export const dictionaries: Record<Locale, Dict> = { id, en, ms, jv, su, zh, ja, ko, ar, es }

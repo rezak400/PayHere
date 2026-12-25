@@ -1,9 +1,9 @@
-import { fill } from '../shared/i18n/fill'
-import type { Dict } from '../shared/i18n/en'
-import { LOCALES, localeCodes, type Locale } from '../shared/locales'
-import { methodLabels, type Page } from '../shared/page'
-import { pageUrl, type PayRequest } from '../shared/request'
-import { requestTitle } from '../shared/share'
+import { fill } from '../shared/i18n/fill.ts'
+import type { Dict } from '../shared/i18n/en.ts'
+import { LOCALES, localeCodes, type Locale } from '../shared/locales.ts'
+import { methodLabels, type Page } from '../shared/page.ts'
+import { pageUrl, requestedMethods, type PayRequest } from '../shared/request.ts'
+import { requestTitle } from '../shared/share.ts'
 
 export type Meta = {
   locale: Locale
@@ -20,7 +20,7 @@ type MetaContext = { t: Dict; locale: Locale; origin: string; lang?: string | un
 const defaultCard = (locale: Locale): string => `/og/${locale}.png`
 
 export function pageMeta(page: Page, request: PayRequest, { t, locale, origin, lang }: MetaContext): Meta {
-  const methods = methodLabels(page.methods).join(', ')
+  const methods = methodLabels(requestedMethods(page.methods, request)).join(', ')
   return {
     locale,
     title: requestTitle(t, page.name, request),

@@ -1,4 +1,4 @@
-import type { Dict } from './en'
+import type { Dict } from './en.ts'
 
 export const es: Dict = {
   brand: 'Pay Here',
@@ -14,8 +14,7 @@ export const es: Dict = {
 
   chatQuestion: '¿Cuál es tu número de cuenta?',
   heroTitle: 'Responde una vez. Envía un enlace.',
-  heroBody: 'Reúne tus cuentas bancarias, billeteras y QRIS en una página. Quien te paga copia el número con un toque. Gratis y sin registro.',
-  start: 'Crea tu página',
+  heroBody: 'Guarda una vez tus cuentas bancarias, billeteras y QRIS. Toca las que quieras compartir y el mensaje de WhatsApp queda listo para enviar. Gratis y sin registro.',
   yourPages: 'Tus páginas',
   view: 'Ver',
   language: 'Idioma',
@@ -25,7 +24,6 @@ export const es: Dict = {
 
   buildTitle: 'Rellena tu comprobante',
   nameLabel: 'Tu nombre',
-  namePlaceholder: 'El nombre por el que te conocen',
   handleLabel: 'Tu enlace',
   handleHint: 'Letras, números y guiones.',
   handleChecking: 'Comprobando...',
@@ -61,9 +59,9 @@ export const es: Dict = {
   remove: 'Quitar',
   moveUp: 'Subir',
   moveDown: 'Bajar',
-  pageLocale: 'Idioma de la página',
-  pageLocaleHint: 'Se usa en la vista previa del enlace. Cada visitante ve la página en su idioma.',
+  pageLocale: 'Idioma de la vista previa',
   preview: 'Vista previa',
+  example: 'Ejemplo',
   previewEmpty: 'Tu nombre',
   publish: 'Publicar página',
   publishing: 'Publicando...',
@@ -92,11 +90,9 @@ export const es: Dict = {
   makeYours: 'Crea tu propia página',
 
   share: 'Compartir',
-  shareTitle: 'Comparte esta página',
   shareVia: 'Compartir con una app',
   copyLink: 'Copiar enlace',
   linkCopied: 'Enlace copiado',
-  copyText: 'Copiar como texto',
   storyImage: 'Imagen para historias',
   pageQr: 'Código QR',
   embedTitle: 'Ponla en tu web o README',
@@ -106,15 +102,23 @@ export const es: Dict = {
   download: 'Descargar',
   storyScan: 'Escanea para pagar',
 
-  request: 'Pedir un importe',
-  requestHint: 'El importe va en el enlace. No lo guardamos.',
+  shareGreeting: 'Hola, así puedes pagar a {name}:',
+  textQris: 'Escanea el QR en el enlace de abajo',
+  pickHint: 'Toca las cuentas que quieras compartir',
+  selected: '{count} seleccionadas',
+  selectAll: 'Seleccionar todo',
+  clearAll: 'Quitar selección',
+  shareWhatsapp: 'Enviar por WhatsApp ({count})',
+  optional: 'opcional',
+  more: 'Más formas de compartir',
+  showAll: 'Mostrar todas las cuentas',
+  viewAsPayer: 'Ver como quien paga',
+  chooseToShare: 'Elegir cuentas para compartir',
   requestFor: '¿Para qué es?',
   occasionMeal: 'Cena',
   occasionTrip: 'Viaje',
   occasionGift: 'Regalo',
   occasionRent: 'Alquiler',
-  requestShare: 'Compartir solicitud',
-  requestNeed: 'Escribe un importe o para qué es.',
 
   liveTitle: 'Tu página está publicada',
   keepLink: 'Guarda ahora tu enlace de edición. No hay cuentas, así que un enlace perdido no se puede recuperar.',
@@ -129,7 +133,6 @@ export const es: Dict = {
   deletePage: 'Eliminar página',
   deleteConfirm: '¿Eliminar {handle} para siempre? El enlace deja de funcionar al instante.',
   deleteYes: 'Sí, eliminar',
-  deleted: 'Página eliminada',
   cancel: 'Cancelar',
 
   notFoundTitle: 'Nadie usa este enlace todavía',
@@ -163,7 +166,7 @@ export const es: Dict = {
   handleChars: 'Usa solo letras, números y guiones sueltos.',
   handleReserved: 'Este enlace está reservado. Prueba otro.',
   methodsRequired: 'Añade al menos una forma de pago.',
-  methodsMany: 'Una página admite hasta 10 formas de pago.',
+  methodsMany: 'Una página admite hasta 20 formas de pago.',
   methodInvalid: 'Hay algo no válido aquí. Quítalo y vuelve a añadirlo.',
   customNameRequired: 'Escribe el nombre del banco.',
   holderRequired: 'Escribe el titular de la cuenta.',

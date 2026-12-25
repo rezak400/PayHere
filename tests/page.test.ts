@@ -1,16 +1,16 @@
 import { describe, expect, test } from 'vitest'
-import { parseMethod, parsePageInput } from '../src/shared/page'
-import { linkIds, LINKS, normalizeLink } from '../src/shared/providers'
-import { fakeQris } from './fixtures'
+import { parseMethod, parsePageInput } from '../src/shared/page.ts'
+import { linkIds, LINKS, normalizeLink } from '../src/shared/providers.ts'
+import { fakeQris } from './fixtures.ts'
 
 const account = (provider: string, number: string, extra = {}) =>
-  parseMethod({ kind: 'account', provider, number, holder: 'Rina Contoh', ...extra })
+  parseMethod({ id: 'aaaa', kind: 'account', provider, number, holder: 'Rina Contoh', ...extra })
 
 describe('account numbers', () => {
   test('keep only the digits of a bank number', () => {
     expect(account('bca', '123-456 7890')).toEqual({
       ok: true,
-      value: { kind: 'account', provider: 'bca', number: '1234567890', holder: 'Rina Contoh' },
+      value: { id: 'aaaa', kind: 'account', provider: 'bca', number: '1234567890', holder: 'Rina Contoh' },
     })
   })
 
@@ -35,7 +35,7 @@ describe('account numbers', () => {
     expect(account('other', '12345678', { customName: 'Bank Contoh' })).toMatchObject({ ok: true, value: { customName: 'Bank Contoh' } })
     expect(account('bca', '1234567890', { customName: 'Official' })).toEqual({
       ok: true,
-      value: { kind: 'account', provider: 'bca', number: '1234567890', holder: 'Rina Contoh' },
+      value: { id: 'aaaa', kind: 'account', provider: 'bca', number: '1234567890', holder: 'Rina Contoh' },
     })
   })
 
@@ -82,19 +82,19 @@ describe('a page', () => {
     handle: ' Rina-Contoh ',
     name: '  Rina\u202e   Contoh\n',
     locale: 'en',
-    methods: [{ kind: 'qris', payload: fakeQris() }],
+    methods: [{ id: 'aaaa', kind: 'qris', payload: fakeQris() }],
     admin: true,
   }
 
   test('comes out clean, with nothing the caller added', () => {
     expect(parsePageInput(valid)).toEqual({
       ok: true,
-      value: { handle: 'rina-contoh', name: 'Rina Contoh', locale: 'en', methods: [{ kind: 'qris', payload: fakeQris() }] },
+      value: { handle: 'rina-contoh', name: 'Rina Contoh', locale: 'en', methods: [{ id: 'aaaa', kind: 'qris', payload: fakeQris() }] },
     })
   })
 
   test('reports every problem at once, by field', () => {
-    const bad = { handle: 'bca', name: '', locale: 'xx', methods: [{ kind: 'account', provider: 'bca', number: '1', holder: '' }] }
+    const bad = { handle: 'bca', name: '', locale: 'xx', methods: [{ id: 'aaaa', kind: 'account', provider: 'bca', number: '1', holder: '' }] }
     expect(parsePageInput(bad)).toEqual({
       ok: false,
       error: [
@@ -107,11 +107,18 @@ describe('a page', () => {
     })
   })
 
-  test('holds between 1 and 10 methods', () => {
+  test('holds between 1 and 20 methods', () => {
     expect(parsePageInput({ ...valid, methods: [] })).toEqual({ ok: false, error: [{ field: 'methods', code: 'methodsRequired' }] })
-    expect(parsePageInput({ ...valid, methods: Array(11).fill(valid.methods[0]) })).toEqual({
+    expect(parsePageInput({ ...valid, methods: Array.from({ length: 21 }, (_, i) => ({ ...valid.methods[0], id: `a${String(i).padStart(3, '0')}` })) })).toEqual({
       ok: false,
       error: [{ field: 'methods', code: 'methodsMany' }],
+    })
+  })
+  test('refuses two methods with the same id', () => {
+    const [method] = valid.methods
+    expect(parsePageInput({ ...valid, methods: [method, method] })).toEqual({
+      ok: false,
+      error: [{ field: 'methods.1.provider', code: 'methodInvalid' }],
     })
   })
 })

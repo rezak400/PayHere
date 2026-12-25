@@ -1,4 +1,4 @@
-import type { Dict } from './en'
+import type { Dict } from './en.ts'
 
 export const ms: Dict = {
   brand: 'Bayar Disini',
@@ -14,8 +14,7 @@ export const ms: Dict = {
 
   chatQuestion: 'Nombor akaun awak berapa?',
   heroTitle: 'Jawab sekali. Hantar satu pautan.',
-  heroBody: 'Senaraikan akaun bank, e-dompet dan QRIS di satu halaman. Sesiapa yang mahu membayar hanya perlu salin nombornya dengan sekali ketik. Percuma, tanpa pendaftaran.',
-  start: 'Buat halaman anda',
+  heroBody: 'Simpan akaun bank, e-dompet dan QRIS sekali sahaja. Ketik yang mahu dikongsi, dan mesej WhatsApp terus siap untuk dihantar. Percuma, tanpa pendaftaran.',
   yourPages: 'Halaman anda',
   view: 'Lihat',
   language: 'Bahasa',
@@ -25,7 +24,6 @@ export const ms: Dict = {
 
   buildTitle: 'Isi slip anda',
   nameLabel: 'Nama anda',
-  namePlaceholder: 'Nama yang dikenali orang',
   handleLabel: 'Pautan anda',
   handleHint: 'Huruf, nombor dan sengkang.',
   handleChecking: 'Menyemak...',
@@ -61,9 +59,9 @@ export const ms: Dict = {
   remove: 'Buang',
   moveUp: 'Alih ke atas',
   moveDown: 'Alih ke bawah',
-  pageLocale: 'Bahasa halaman',
-  pageLocaleHint: 'Digunakan untuk pratonton pautan. Pelawat tetap melihat halaman dalam bahasa mereka.',
+  pageLocale: 'Bahasa pratonton pautan',
   preview: 'Pratonton',
+  example: 'Contoh',
   previewEmpty: 'Nama anda',
   publish: 'Terbitkan halaman',
   publishing: 'Menerbitkan...',
@@ -92,11 +90,9 @@ export const ms: Dict = {
   makeYours: 'Buat halaman anda sendiri',
 
   share: 'Kongsi',
-  shareTitle: 'Kongsi halaman ini',
   shareVia: 'Kongsi melalui aplikasi',
   copyLink: 'Salin pautan',
   linkCopied: 'Pautan disalin',
-  copyText: 'Salin sebagai teks',
   storyImage: 'Imej story',
   pageQr: 'Kod QR',
   embedTitle: 'Letak di laman web atau README',
@@ -106,15 +102,23 @@ export const ms: Dict = {
   download: 'Muat turun',
   storyScan: 'Imbas untuk bayar',
 
-  request: 'Minta jumlah tertentu',
-  requestHint: 'Jumlahnya ada dalam pautan. Kami tidak menyimpannya.',
+  shareGreeting: 'Hai, ini cara membayar {name}:',
+  textQris: 'Imbas QR di pautan bawah',
+  pickHint: 'Ketik akaun yang mahu dikongsi',
+  selected: '{count} dipilih',
+  selectAll: 'Pilih semua',
+  clearAll: 'Kosongkan',
+  shareWhatsapp: 'Kongsi ke WhatsApp ({count})',
+  optional: 'pilihan',
+  more: 'Cara lain untuk berkongsi',
+  showAll: 'Tunjuk semua akaun',
+  viewAsPayer: 'Lihat sebagai pembayar',
+  chooseToShare: 'Pilih akaun untuk dikongsi',
   requestFor: 'Untuk apa?',
   occasionMeal: 'Makan malam',
   occasionTrip: 'Percutian',
   occasionGift: 'Hadiah',
   occasionRent: 'Sewa',
-  requestShare: 'Kongsi permintaan',
-  requestNeed: 'Isi jumlah atau tujuannya.',
 
   liveTitle: 'Halaman anda sudah tersedia',
   keepLink: 'Simpan pautan edit sekarang. Tiada akaun di sini, jadi pautan yang hilang tidak boleh dipulihkan.',
@@ -129,7 +133,6 @@ export const ms: Dict = {
   deletePage: 'Padam halaman',
   deleteConfirm: 'Padam {handle} selama-lamanya? Pautannya terus tidak berfungsi.',
   deleteYes: 'Ya, padam',
-  deleted: 'Halaman dipadam',
   cancel: 'Batal',
 
   notFoundTitle: 'Pautan ini belum digunakan sesiapa',
@@ -163,7 +166,7 @@ export const ms: Dict = {
   handleChars: 'Guna huruf, nombor dan sengkang tunggal sahaja.',
   handleReserved: 'Pautan ini tidak tersedia. Cuba yang lain.',
   methodsRequired: 'Tambah sekurang-kurangnya satu cara bayaran.',
-  methodsMany: 'Satu halaman memuatkan paling banyak 10 cara bayaran.',
+  methodsMany: 'Satu halaman memuatkan paling banyak 20 cara bayaran.',
   methodInvalid: 'Ada yang tidak sah di sini. Buang dan tambah semula.',
   customNameRequired: 'Isi nama bank.',
   holderRequired: 'Isi nama pada akaun.',

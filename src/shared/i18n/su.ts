@@ -1,4 +1,4 @@
-import type { Dict } from './en'
+import type { Dict } from './en.ts'
 
 export const su: Dict = {
   brand: 'Bayar Disini',
@@ -14,8 +14,7 @@ export const su: Dict = {
 
   chatQuestion: 'Nomer rekening anjeun sabaraha?',
   heroTitle: 'Jawab sakali. Kirim hiji link.',
-  heroBody: 'Kumpulkeun rekening bank, e-wallet, jeung QRIS dina hiji kaca. Nu rék mayar kari nyalin nomerna sakali toél. Haratis, teu kudu daptar.',
-  start: 'Jieun kaca anjeun',
+  heroBody: 'Simpen rekening bank, e-wallet, jeung QRIS sakali waé. Toél nu rék dibagikeun, pesen WhatsApp-na langsung jadi. Haratis, teu kudu daptar.',
   yourPages: 'Kaca anjeun',
   view: 'Tingali',
   language: 'Basa',
@@ -25,7 +24,6 @@ export const su: Dict = {
 
   buildTitle: 'Eusian slip anjeun',
   nameLabel: 'Ngaran anjeun',
-  namePlaceholder: 'Ngaran nu dipikawanoh ku batur',
   handleLabel: 'Link anjeun',
   handleHint: 'Aksara, angka, jeung tanda hubung.',
   handleChecking: 'Keur dipariksa...',
@@ -61,9 +59,9 @@ export const su: Dict = {
   remove: 'Pupus',
   moveUp: 'Naékkeun',
   moveDown: 'Turunkeun',
-  pageLocale: 'Basa kaca',
-  pageLocaleHint: 'Dipaké pikeun pratinjau link. Nu datang tetep ningali kaca dina basana sorangan.',
+  pageLocale: 'Basa pratinjau link',
   preview: 'Pratinjau',
+  example: 'Conto',
   previewEmpty: 'Ngaran anjeun',
   publish: 'Terbitkeun kaca',
   publishing: 'Keur diterbitkeun...',
@@ -92,11 +90,9 @@ export const su: Dict = {
   makeYours: 'Jieun kaca anjeun sorangan',
 
   share: 'Bagikeun',
-  shareTitle: 'Bagikeun kaca ieu',
   shareVia: 'Bagikeun ku aplikasi',
   copyLink: 'Salin link',
   linkCopied: 'Link geus kasalin',
-  copyText: 'Salin jadi téks',
   storyImage: 'Gambar story',
   pageQr: 'Kode QR',
   embedTitle: 'Pasang dina website atawa README',
@@ -106,15 +102,23 @@ export const su: Dict = {
   download: 'Unduh',
   storyScan: 'Pindai pikeun mayar',
 
-  request: 'Ménta kalawan jumlah',
-  requestHint: 'Jumlahna aya dina link. Kami teu nyimpen.',
+  shareGreeting: 'Halo, ieu rekening {name}:',
+  textQris: 'Pindai QR dina link di handap',
+  pickHint: 'Toél rekening nu rék dibagikeun',
+  selected: '{count} dipilih',
+  selectAll: 'Pilih kabéh',
+  clearAll: 'Kosongkeun',
+  shareWhatsapp: 'Kirim ka WhatsApp ({count})',
+  optional: 'opsional',
+  more: 'Cara séjén pikeun ngabagikeun',
+  showAll: 'Témbongkeun kabéh rekening',
+  viewAsPayer: 'Tingali salaku nu mayar',
+  chooseToShare: 'Pilih rekening pikeun dibagikeun',
   requestFor: 'Pikeun mayar naon?',
   occasionMeal: 'Dahar peuting',
   occasionTrip: 'Piknik',
   occasionGift: 'Kado',
   occasionRent: 'Séwa',
-  requestShare: 'Bagikeun paménta',
-  requestNeed: 'Eusian jumlahna atawa pikeun naon.',
 
   liveTitle: 'Kaca anjeun geus hirup',
   keepLink: 'Simpen link édit ayeuna. Di dieu teu aya akun, jadi link nu leungit teu bisa dipulihkeun.',
@@ -129,7 +133,6 @@ export const su: Dict = {
   deletePage: 'Pupus kaca',
   deleteConfirm: 'Pupus {handle} salilana? Link-na langsung teu bisa dipaké.',
   deleteYes: 'Enya, pupus',
-  deleted: 'Kaca geus dipupus',
   cancel: 'Bolay',
 
   notFoundTitle: 'Link ieu can aya nu maké',
@@ -163,7 +166,7 @@ export const su: Dict = {
   handleChars: 'Ngan aksara, angka, jeung hiji tanda hubung di antarana.',
   handleReserved: 'Link ieu teu bisa dipaké. Cobaan nu séjén.',
   methodsRequired: 'Tambahkeun sahenteuna hiji cara mayar.',
-  methodsMany: 'Hiji kaca pangréana 10 cara mayar.',
+  methodsMany: 'Hiji kaca pangréana 20 cara mayar.',
   methodInvalid: 'Aya nu teu bener di dieu. Pupus tuluy tambahkeun deui.',
   customNameRequired: 'Eusian ngaran bankna.',
   holderRequired: 'Eusian ngaran nu boga rekening.',

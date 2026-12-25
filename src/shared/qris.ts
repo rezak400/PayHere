@@ -1,4 +1,4 @@
-import { err, ok, type Result } from './result'
+import { err, ok, type Result } from './result.ts'
 
 export type Qris = { payload: string; merchant: string; city: string }
 export type QrisError = 'qrisInvalid' | 'qrisDynamic'

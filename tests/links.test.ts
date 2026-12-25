@@ -1,13 +1,14 @@
 import { describe, expect, test } from 'vitest'
-import { metaTags, pageMeta } from '../src/server/meta'
-import { parseHandle, slugify, suggestHandles, type Handle } from '../src/shared/handle'
-import { dictionaries } from '../src/shared/i18n'
-import { matchAcceptLanguage, metaLocale, uiLocale } from '../src/shared/locales'
-import type { Page } from '../src/shared/page'
-import { isCardPng } from '../src/shared/png'
-import { parsePayRequest } from '../src/shared/request'
-import { embedHtml, embedMarkdown } from '../src/shared/share'
-import { formatRupiah } from '../src/shared/text'
+import { metaTags, pageMeta } from '../src/server/meta.ts'
+import { parseHandle, slugify, suggestHandles, type Handle } from '../src/shared/handle.ts'
+import { dictionaries } from '../src/shared/i18n/index.ts'
+import { matchAcceptLanguage, metaLocale, uiLocale } from '../src/shared/locales.ts'
+import { isMethodId, type MethodId, type Page } from '../src/shared/page.ts'
+import { isCardPng } from '../src/shared/png.ts'
+import { pageUrl, parsePayRequest } from '../src/shared/request.ts'
+import { embedHtml, embedMarkdown, shareText } from '../src/shared/share.ts'
+import { formatRupiah } from '../src/shared/text.ts'
+import { fakeQris } from './fixtures.ts'
 
 const handle = (text: string): Handle => {
   const parsed = parseHandle(text)
@@ -56,12 +57,40 @@ describe('language', () => {
   })
 })
 
+const id = (text: string): MethodId => {
+  if (!isMethodId(text)) throw new Error(text)
+  return text
+}
+
+const page: Page = {
+  handle: handle('rina-contoh'), name: 'Rina Contoh', locale: 'id', updatedAt: 1, cardVersion: 36,
+  methods: [
+    { id: id('bca1'), kind: 'account', provider: 'bca', number: '1234567890', holder: 'Rina Contoh' },
+    { id: id('gopa'), kind: 'account', provider: 'gopay', number: '081200000000', holder: 'Rina Contoh' },
+    { id: id('payp'), kind: 'link', provider: 'paypal', url: 'https://paypal.me/rinacontoh' },
+    { id: id('qris'), kind: 'qris', payload: fakeQris() },
+  ],
+}
+
 describe('payment requests', () => {
   test('come from the query and drop what is not valid', () => {
-    expect(parsePayRequest({ amount: '50000', for: ' Dinner\u202e  on Friday ' })).toEqual({ amount: 50000, note: 'Dinner on Friday' })
-    expect(parsePayRequest({ amount: '50.000', for: '' })).toEqual({})
-    expect(parsePayRequest({ amount: '0' })).toEqual({})
-    expect(parsePayRequest({ for: 'x'.repeat(200) }).note).toHaveLength(60)
+    expect(parsePayRequest({ amount: '50000', for: ' Dinner\u202e  on Friday ' }, [])).toEqual({ amount: 50000, note: 'Dinner on Friday' })
+    expect(parsePayRequest({ amount: '50.000', for: '' }, [])).toEqual({})
+    expect(parsePayRequest({ amount: '0' }, [])).toEqual({})
+    expect(parsePayRequest({ for: 'x'.repeat(200) }, []).note).toHaveLength(60)
+  })
+
+  test('select known methods in page order and ignore the rest', () => {
+    expect(parsePayRequest({ m: 'qris,zzzz,bca1,<b>' }, page.methods)).toEqual({ methods: ['bca1', 'qris'] })
+    expect(parsePayRequest({ m: 'zzzz' }, page.methods)).toEqual({})
+    expect(parsePayRequest({ m: 'bca1,gopa,payp,qris' }, page.methods)).toEqual({})
+  })
+
+  test('survive a round trip through the link', () => {
+    const request = { methods: [id('bca1'), id('gopa')], amount: 50000, note: "Rina's (big) dinner & café" }
+    const url = pageUrl('https://pay.zatech.id', page.handle, request)
+    expect(url).toBe('https://pay.zatech.id/rina-contoh?m=bca1,gopa&amount=50000&for=Rina%27s%20%28big%29%20dinner%20%26%20caf%C3%A9')
+    expect(parsePayRequest(Object.fromEntries(new URL(url).searchParams), page.methods)).toEqual(request)
   })
 
   test('show rupiah with dots', () => {
@@ -69,22 +98,39 @@ describe('payment requests', () => {
   })
 })
 
+test('chat text lists the chosen accounts, the request and the link', () => {
+  const request = { methods: [id('bca1'), id('qris')], amount: 50000, note: 'Dinner' }
+  expect(shareText(dictionaries.en, page, request, 'https://pay.zatech.id/x')).toBe(`Hi, here is how to pay Rina Contoh:
+
+*BCA* (Bank code 014)
+1234567890
+Rina Contoh
+
+*QRIS*
+Scan the QR in the link below
+
+Amount: Rp50.000
+For: Dinner
+
+https://pay.zatech.id/x`)
+})
+
 describe('link previews', () => {
-  const page: Page = {
-    handle: handle('rina-contoh'), name: 'Rina Contoh', locale: 'id', updatedAt: 1, cardVersion: 36,
-    methods: [
-      { kind: 'account', provider: 'bca', number: '1234567890', holder: 'Rina Contoh' },
-      { kind: 'account', provider: 'gopay', number: '081200000000', holder: 'Rina Contoh' },
-    ],
-  }
   const context = { t: dictionaries.en, locale: 'en' as const, origin: 'https://pay.zatech.id' }
 
   test('name the methods and never the account numbers', () => {
     const tags = metaTags(pageMeta(page, {}, context))
     expect(tags).toContainEqual({ property: 'og:title', content: 'Pay Rina Contoh' })
-    expect(tags).toContainEqual({ property: 'og:description', content: 'BCA, GoPay. Copy the number in one tap.' })
+    expect(tags).toContainEqual({ property: 'og:description', content: 'BCA, GoPay, PayPal.me, QRIS. Copy the number in one tap.' })
     expect(tags).toContainEqual({ property: 'og:image', content: 'https://pay.zatech.id/rina-contoh/card.png?v=10' })
     expect(JSON.stringify(tags)).not.toContain('1234567890')
+  })
+
+  test('name only the selected methods', () => {
+    expect(pageMeta(page, { methods: [id('gopa')] }, context)).toMatchObject({
+      description: 'GoPay. Copy the number in one tap.',
+      url: 'https://pay.zatech.id/rina-contoh?m=gopa',
+    })
   })
 
   test('carry the request in the title and the URL', () => {

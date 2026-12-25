@@ -1,4 +1,4 @@
-import type { Dict } from './en'
+import type { Dict } from './en.ts'
 
 export const zh: Dict = {
   brand: 'Pay Here',
@@ -14,8 +14,7 @@ export const zh: Dict = {
 
   chatQuestion: '你的银行账号是多少？',
   heroTitle: '答一次，发一个链接。',
-  heroBody: '把银行账户、电子钱包和 QRIS 列在一个页面上。付款给你的人点一下就能复制账号。免费，无需注册。',
-  start: '创建你的页面',
+  heroBody: '把银行账户、电子钱包和 QRIS 保存一次。点选要分享的账户，WhatsApp 消息就准备好了。免费，无需注册。',
   yourPages: '你的页面',
   view: '查看',
   language: '语言',
@@ -25,7 +24,6 @@ export const zh: Dict = {
 
   buildTitle: '填写你的付款单',
   nameLabel: '你的名字',
-  namePlaceholder: '大家认识你的名字',
   handleLabel: '你的链接',
   handleHint: '可用字母、数字和连字符。',
   handleChecking: '正在检查...',
@@ -61,9 +59,9 @@ export const zh: Dict = {
   remove: '移除',
   moveUp: '上移',
   moveDown: '下移',
-  pageLocale: '页面语言',
-  pageLocaleHint: '用于链接预览。访客仍会看到自己语言的页面。',
+  pageLocale: '链接预览语言',
   preview: '预览',
+  example: '示例',
   previewEmpty: '你的名字',
   publish: '发布页面',
   publishing: '正在发布...',
@@ -92,11 +90,9 @@ export const zh: Dict = {
   makeYours: '创建你自己的页面',
 
   share: '分享',
-  shareTitle: '分享此页面',
   shareVia: '用应用分享',
   copyLink: '复制链接',
   linkCopied: '链接已复制',
-  copyText: '复制为文字',
   storyImage: '快拍图片',
   pageQr: '二维码',
   embedTitle: '放到你的网站或 README',
@@ -106,15 +102,23 @@ export const zh: Dict = {
   download: '下载',
   storyScan: '扫码付款',
 
-  request: '指定金额收款',
-  requestHint: '金额写在链接里。我们不会保存。',
+  shareGreeting: '你好，这是 {name} 的收款方式：',
+  textQris: '打开下方链接扫码',
+  pickHint: '点选要分享的账户',
+  selected: '已选 {count} 项',
+  selectAll: '全选',
+  clearAll: '清空',
+  shareWhatsapp: '分享到 WhatsApp（{count}）',
+  optional: '可选',
+  more: '更多分享方式',
+  showAll: '显示全部账户',
+  viewAsPayer: '以付款人身份查看',
+  chooseToShare: '选择要分享的账户',
   requestFor: '这笔钱是做什么的？',
   occasionMeal: '晚餐',
   occasionTrip: '旅行',
   occasionGift: '礼物',
   occasionRent: '房租',
-  requestShare: '分享收款请求',
-  requestNeed: '请填写金额或用途。',
 
   liveTitle: '你的页面已上线',
   keepLink: '请现在保存编辑链接。这里没有账户，链接丢失后无法找回。',
@@ -129,7 +133,6 @@ export const zh: Dict = {
   deletePage: '删除页面',
   deleteConfirm: '永久删除 {handle}？链接会立即失效。',
   deleteYes: '是，删除',
-  deleted: '页面已删除',
   cancel: '取消',
 
   notFoundTitle: '这个链接还没有人使用',
@@ -163,7 +166,7 @@ export const zh: Dict = {
   handleChars: '只能使用英文字母、数字和单个连字符。',
   handleReserved: '这个链接已保留。请换一个。',
   methodsRequired: '请至少添加一种收款方式。',
-  methodsMany: '一个页面最多 10 种收款方式。',
+  methodsMany: '一个页面最多 20 种收款方式。',
   methodInvalid: '此项有无效内容。请移除后重新添加。',
   customNameRequired: '请输入银行名称。',
   holderRequired: '请输入账户姓名。',

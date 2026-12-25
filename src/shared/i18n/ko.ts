@@ -1,4 +1,4 @@
-import type { Dict } from './en'
+import type { Dict } from './en.ts'
 
 export const ko: Dict = {
   brand: 'Pay Here',
@@ -14,8 +14,7 @@ export const ko: Dict = {
 
   chatQuestion: '계좌번호가 뭐예요?',
   heroTitle: '한 번만 답하고 링크 하나만 보내세요.',
-  heroBody: '은행 계좌, 전자지갑, QRIS를 한 페이지에 모으세요. 보내는 사람은 한 번 탭해서 번호를 복사합니다. 무료이고 가입도 없습니다.',
-  start: '내 페이지 만들기',
+  heroBody: '은행 계좌, 전자지갑, QRIS를 한 번만 저장하세요. 공유할 것을 탭하면 WhatsApp 메시지가 바로 완성됩니다. 무료이고 가입도 없습니다.',
   yourPages: '내 페이지',
   view: '보기',
   language: '언어',
@@ -25,7 +24,6 @@ export const ko: Dict = {
 
   buildTitle: '전표를 작성하세요',
   nameLabel: '이름',
-  namePlaceholder: '사람들이 아는 이름',
   handleLabel: '내 링크',
   handleHint: '영문자, 숫자, 하이픈을 쓸 수 있습니다.',
   handleChecking: '확인 중...',
@@ -61,9 +59,9 @@ export const ko: Dict = {
   remove: '삭제',
   moveUp: '위로 이동',
   moveDown: '아래로 이동',
-  pageLocale: '페이지 언어',
-  pageLocaleHint: '링크 미리보기에 사용됩니다. 방문자는 자신의 언어로 페이지를 봅니다.',
+  pageLocale: '링크 미리보기 언어',
   preview: '미리보기',
+  example: '예시',
   previewEmpty: '이름',
   publish: '페이지 게시',
   publishing: '게시 중...',
@@ -92,11 +90,9 @@ export const ko: Dict = {
   makeYours: '내 페이지 만들기',
 
   share: '공유',
-  shareTitle: '이 페이지 공유',
   shareVia: '앱으로 공유',
   copyLink: '링크 복사',
   linkCopied: '링크를 복사했습니다',
-  copyText: '텍스트로 복사',
   storyImage: '스토리 이미지',
   pageQr: 'QR 코드',
   embedTitle: '웹사이트나 README에 넣기',
@@ -106,15 +102,23 @@ export const ko: Dict = {
   download: '다운로드',
   storyScan: '스캔해서 송금',
 
-  request: '금액 지정해서 요청',
-  requestHint: '금액은 링크에 담깁니다. 저희는 저장하지 않습니다.',
+  shareGreeting: '안녕하세요, {name} 님의 계좌입니다:',
+  textQris: '아래 링크의 QR을 스캔하세요',
+  pickHint: '공유할 계좌를 탭하세요',
+  selected: '{count}개 선택됨',
+  selectAll: '모두 선택',
+  clearAll: '선택 해제',
+  shareWhatsapp: 'WhatsApp으로 보내기 ({count})',
+  optional: '선택',
+  more: '다른 방법으로 공유',
+  showAll: '모든 계좌 보기',
+  viewAsPayer: '보내는 사람 화면 보기',
+  chooseToShare: '공유할 계좌 선택',
   requestFor: '무엇에 대한 금액인가요?',
   occasionMeal: '저녁 식사',
   occasionTrip: '여행',
   occasionGift: '선물',
   occasionRent: '월세',
-  requestShare: '요청 공유',
-  requestNeed: '금액이나 용도를 입력하세요.',
 
   liveTitle: '페이지가 게시되었습니다',
   keepLink: '수정 링크를 지금 저장하세요. 계정이 없어서 링크를 잃어버리면 복구할 수 없습니다.',
@@ -129,7 +133,6 @@ export const ko: Dict = {
   deletePage: '페이지 삭제',
   deleteConfirm: '{handle} 페이지를 영구 삭제할까요? 링크가 바로 작동을 멈춥니다.',
   deleteYes: '네, 삭제합니다',
-  deleted: '페이지를 삭제했습니다',
   cancel: '취소',
 
   notFoundTitle: '아직 아무도 쓰지 않는 링크입니다',
@@ -163,7 +166,7 @@ export const ko: Dict = {
   handleChars: '영문자, 숫자, 하이픈 하나씩만 쓸 수 있습니다.',
   handleReserved: '사용할 수 없는 링크입니다. 다른 링크를 써 보세요.',
   methodsRequired: '받는 방법을 하나 이상 추가하세요.',
-  methodsMany: '한 페이지에 10개까지 담을 수 있습니다.',
+  methodsMany: '한 페이지에 20개까지 담을 수 있습니다.',
   methodInvalid: '올바르지 않은 내용이 있습니다. 삭제한 뒤 다시 추가하세요.',
   customNameRequired: '은행 이름을 입력하세요.',
   holderRequired: '예금주 이름을 입력하세요.',

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
-import { crc16, parseQris } from '../src/shared/qris'
-import { fakeQris } from './fixtures'
+import { crc16, parseQris } from '../src/shared/qris.ts'
+import { fakeQris } from './fixtures.ts'
 
 test('CRC matches the published CCITT-FALSE check value', () => {
   expect(crc16('123456789')).toBe('29B1')

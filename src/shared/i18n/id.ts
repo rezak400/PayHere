@@ -1,4 +1,4 @@
-import type { Dict } from './en'
+import type { Dict } from './en.ts'
 
 export const id: Dict = {
   brand: 'Bayar Disini',
@@ -14,8 +14,7 @@ export const id: Dict = {
 
   chatQuestion: 'Nomor rekeningmu berapa?',
   heroTitle: 'Jawab sekali. Kirim satu link.',
-  heroBody: 'Kumpulkan rekening bank, e-wallet, dan QRIS di satu halaman. Yang mau bayar tinggal salin nomornya sekali ketuk. Gratis, tanpa daftar.',
-  start: 'Buat halamanmu',
+  heroBody: 'Simpan rekening bank, e-wallet, dan QRIS sekali saja. Ketuk yang mau dibagikan, dan pesan WhatsApp-nya langsung jadi. Gratis, tanpa daftar.',
   yourPages: 'Halamanmu',
   view: 'Lihat',
   language: 'Bahasa',
@@ -25,7 +24,6 @@ export const id: Dict = {
 
   buildTitle: 'Isi slipmu',
   nameLabel: 'Namamu',
-  namePlaceholder: 'Nama yang dikenal orang',
   handleLabel: 'Link kamu',
   handleHint: 'Huruf, angka, dan tanda hubung.',
   handleChecking: 'Mengecek...',
@@ -61,9 +59,9 @@ export const id: Dict = {
   remove: 'Hapus',
   moveUp: 'Naikkan',
   moveDown: 'Turunkan',
-  pageLocale: 'Bahasa halaman',
-  pageLocaleHint: 'Dipakai untuk pratinjau link. Pengunjung tetap melihat halaman dalam bahasa mereka.',
+  pageLocale: 'Bahasa pratinjau link',
   preview: 'Pratinjau',
+  example: 'Contoh',
   previewEmpty: 'Namamu',
   publish: 'Terbitkan halaman',
   publishing: 'Menerbitkan...',
@@ -92,11 +90,9 @@ export const id: Dict = {
   makeYours: 'Buat halamanmu sendiri',
 
   share: 'Bagikan',
-  shareTitle: 'Bagikan halaman ini',
   shareVia: 'Bagikan lewat aplikasi',
   copyLink: 'Salin link',
   linkCopied: 'Link tersalin',
-  copyText: 'Salin sebagai teks',
   storyImage: 'Gambar story',
   pageQr: 'Kode QR',
   embedTitle: 'Pasang di website atau README',
@@ -106,15 +102,23 @@ export const id: Dict = {
   download: 'Unduh',
   storyScan: 'Pindai untuk bayar',
 
-  request: 'Minta dengan jumlah',
-  requestHint: 'Jumlahnya ada di link. Kami tidak menyimpannya.',
+  shareGreeting: 'Halo, ini rekening {name}:',
+  textQris: 'Pindai QR di link bawah ini',
+  pickHint: 'Ketuk rekening yang mau dibagikan',
+  selected: '{count} dipilih',
+  selectAll: 'Pilih semua',
+  clearAll: 'Kosongkan',
+  shareWhatsapp: 'Kirim ke WhatsApp ({count})',
+  optional: 'opsional',
+  more: 'Cara lain untuk berbagi',
+  showAll: 'Tampilkan semua rekening',
+  viewAsPayer: 'Lihat sebagai pembayar',
+  chooseToShare: 'Pilih rekening untuk dibagikan',
   requestFor: 'Buat bayar apa?',
   occasionMeal: 'Makan malam',
   occasionTrip: 'Liburan',
   occasionGift: 'Kado',
   occasionRent: 'Sewa',
-  requestShare: 'Bagikan permintaan',
-  requestNeed: 'Isi jumlahnya atau untuk apa.',
 
   liveTitle: 'Halamanmu sudah tayang',
   keepLink: 'Simpan link edit sekarang. Di sini tidak ada akun, jadi link yang hilang tidak bisa dipulihkan.',
@@ -129,7 +133,6 @@ export const id: Dict = {
   deletePage: 'Hapus halaman',
   deleteConfirm: 'Hapus {handle} selamanya? Link-nya langsung tidak berfungsi.',
   deleteYes: 'Ya, hapus',
-  deleted: 'Halaman dihapus',
   cancel: 'Batal',
 
   notFoundTitle: 'Link ini belum ada yang pakai',
@@ -163,7 +166,7 @@ export const id: Dict = {
   handleChars: 'Hanya huruf, angka, dan satu tanda hubung di antaranya.',
   handleReserved: 'Link ini tidak tersedia. Coba yang lain.',
   methodsRequired: 'Tambahkan minimal satu cara bayar.',
-  methodsMany: 'Satu halaman memuat paling banyak 10 cara bayar.',
+  methodsMany: 'Satu halaman memuat paling banyak 20 cara bayar.',
   methodInvalid: 'Ada yang tidak valid di sini. Hapus lalu tambahkan lagi.',
   customNameRequired: 'Isi nama banknya.',
   holderRequired: 'Isi nama pemilik rekening.',

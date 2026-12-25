@@ -1,20 +1,18 @@
 {
   "name": "pay-zatech-id",
   "version": "1.0.0",
-  "description": "Put your bank accounts, e-wallets and QRIS on one page, and share one link.",
+  "description": "Save your bank accounts, e-wallets and QRIS in your browser, and send them on WhatsApp in a tap.",
   "private": true,
   "license": "MIT",
   "author": "Reza Dwiputra",
   "type": "module",
   "scripts": {
-    "db": "cf d1 migrations apply 00000000-0000-4000-8000-000000000001 --local",
-    "dev": "npm run db && cf dev -- --port 5183 --strictPort",
+    "dev": "cf dev -- --port 5183 --strictPort",
     "types": "cf workers types",
     "typecheck": "npm run types && tsc -p tsconfig.json && tsc -p tsconfig.client.json",
     "test": "vitest run",
     "build": "npm run typecheck && cf build",
-    "e2e": "node scripts/e2e.ts",
-    "e2e:ui": "node scripts/ui.ts",
+    "e2e": "node scripts/ui.ts",
     "e2e:devices": "node scripts/devices.ts",
     "brand": "node scripts/brand.ts",
     "deploy": "npm run typecheck && cf deploy"

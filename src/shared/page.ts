@@ -1,5 +1,3 @@
-import { parseHandle, type Handle, type HandleError } from './handle.ts'
-import { isLocale, type Locale } from './locales.ts'
 import {
   accountProvider, isAccountProviderId, isEwalletId, isLinkId, LINKS, normalizeLink, type AccountProviderId, type LinkId,
   QRIS_BADGE, type BadgeLook,
@@ -8,7 +6,7 @@ import { parseQris, type QrisError } from './qris.ts'
 import { err, isRecord, ok, type Result } from './result.ts'
 import { cleanText } from './text.ts'
 
-/** Stays with a method through edits and reordering, so links that name it keep working. */
+/** Tells the methods of one page apart. It never leaves the browser. */
 export type MethodId = string & { readonly __brand: 'MethodId' }
 
 export type AccountMethod = { id: MethodId; kind: 'account'; provider: AccountProviderId; customName?: string; number: string; holder: string }
@@ -16,23 +14,25 @@ export type LinkMethod = { id: MethodId; kind: 'link'; provider: LinkId; url: st
 export type QrisMethod = { id: MethodId; kind: 'qris'; payload: string }
 export type PaymentMethod = AccountMethod | LinkMethod | QrisMethod
 
-export type PageInput = { handle: Handle; name: string; locale: Locale; methods: [PaymentMethod, ...PaymentMethod[]] }
-export type Page = Omit<PageInput, 'methods'> & { methods: PaymentMethod[]; updatedAt: number; cardVersion: number }
+/** Everything one person saves. It lives in their browser and in the links they send. */
+export type Page = { name: string; methods: [PaymentMethod, ...PaymentMethod[]] }
 
 export const MAX_METHODS = 20
 export const MAX_NAME = 60
 
 export type MethodField = 'provider' | 'customName' | 'number' | 'holder' | 'url' | 'payload'
 export type FieldError =
-  | HandleError
   | QrisError
-  | 'nameRequired' | 'nameLong' | 'localeInvalid'
+  | 'nameRequired' | 'nameLong'
   | 'methodsRequired' | 'methodsMany' | 'methodInvalid'
   | 'customNameRequired' | 'holderRequired' | 'numberRequired' | 'numberLength' | 'phoneInvalid' | 'linkInvalid'
 export type MethodIssue = { field: MethodField; code: FieldError }
-export type PageIssue = { field: 'handle' | 'name' | 'locale' | 'methods' | `methods.${number}.${MethodField}`; code: FieldError }
+export type PageIssue = { field: 'name' | 'methods' | `methods.${number}.${MethodField}`; code: FieldError }
 
 export const isMethodId = (value: unknown): value is MethodId => typeof value === 'string' && /^[a-z0-9]{4}$/.test(value)
+
+/** Links carry no ids, so the ones they need come from the position. */
+export const methodIdAt = (index: number): string => `m${String(index).padStart(3, '0')}`
 
 export function newMethodId(methods: readonly PaymentMethod[]): MethodId {
   const id = Array.from(crypto.getRandomValues(new Uint8Array(4)), (byte) => (byte % 36).toString(36)).join('')
@@ -86,20 +86,14 @@ export function parseMethod(input: unknown): Result<PaymentMethod, MethodIssue[]
   }
 }
 
-/** The one validator for a page. The builder runs it before sending and the server runs it on arrival. */
-export function parsePageInput(input: unknown): Result<PageInput, PageIssue[]> {
+/** The one validator for a page. It checks the form, the saved accounts and every link that is opened. */
+export function parsePage(input: unknown): Result<Page, PageIssue[]> {
   const raw = isRecord(input) ? input : {}
   const issues: PageIssue[] = []
 
   const name = cleanText(raw.name, Infinity)
   if (!name) issues.push({ field: 'name', code: 'nameRequired' })
   else if ([...name].length > MAX_NAME) issues.push({ field: 'name', code: 'nameLong' })
-
-  const handle = parseHandle(raw.handle)
-  if (!handle.ok) issues.push({ field: 'handle', code: handle.error })
-
-  const { locale } = raw
-  if (!isLocale(locale)) issues.push({ field: 'locale', code: 'localeInvalid' })
 
   const list = Array.isArray(raw.methods) ? raw.methods : []
   if (list.length > MAX_METHODS) issues.push({ field: 'methods', code: 'methodsMany' })
@@ -117,8 +111,7 @@ export function parsePageInput(input: unknown): Result<PageInput, PageIssue[]> {
   if (!list.length) issues.push({ field: 'methods', code: 'methodsRequired' })
 
   const [first, ...rest] = methods
-  if (issues.length || !handle.ok || !isLocale(locale) || !first) return err(issues)
-  return ok({ handle: handle.value, name, locale, methods: [first, ...rest] })
+  return issues.length || !first ? err(issues) : ok({ name, methods: [first, ...rest] })
 }
 
 export function methodLabel(method: PaymentMethod): string {
@@ -128,8 +121,6 @@ export function methodLabel(method: PaymentMethod): string {
     case 'qris': return 'QRIS'
   }
 }
-
-export const methodLabels = (methods: readonly PaymentMethod[]): string[] => [...new Set(methods.map(methodLabel))]
 
 export function methodBadge(method: PaymentMethod): BadgeLook {
   switch (method.kind) {

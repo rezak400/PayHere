@@ -1,11 +1,11 @@
 {
   "name": "Bayar Disini",
   "short_name": "Bayar Disini",
-  "description": "Kumpulkan rekening bank, e-wallet, dan QRIS di satu halaman.",
+  "description": "Simpan rekening bank, e-wallet, dan QRIS, lalu kirim lewat WhatsApp.",
   "lang": "id",
   "start_url": "/",
   "scope": "/",
-  "display": "minimal-ui",
+  "display": "standalone",
   "background_color": "#f8d3d7",
   "theme_color": "#f8d3d7",
   "icons": [

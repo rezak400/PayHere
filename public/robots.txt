@@ -1,5 +1,4 @@
 User-agent: *
-Disallow: /api/
 Allow: /
 
 Sitemap: https://pay.zatech.id/sitemap.xml

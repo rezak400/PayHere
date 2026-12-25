@@ -1,11 +1,16 @@
 import type { Dict } from '../shared/i18n/en.ts'
 import { LOCALES, type Locale } from '../shared/locales.ts'
-import { methodBadge, methodLabel, type PaymentMethod } from '../shared/page.ts'
-import { CARD_HEIGHT, CARD_WIDTH } from '../shared/png.ts'
+import { methodBadge, methodLabel, type Page, type PaymentMethod } from '../shared/page.ts'
+import { accountProvider } from '../shared/providers.ts'
 import { qrMatrix } from '../shared/qr.ts'
-import type { PayRequest } from '../shared/request.ts'
+import { parseQris } from '../shared/qris.ts'
+import type { PayRequest } from '../shared/share.ts'
 import { SITE_HOST } from '../shared/site.ts'
-import { formatRupiah } from '../shared/text.ts'
+import { fill } from '../shared/i18n/fill.ts'
+import { formatRupiah, groupDigits } from '../shared/text.ts'
+
+const CARD_WIDTH = 1200
+const CARD_HEIGHT = 630
 
 const INK = '#2536d9'
 const DESK = '#f8d3d7'
@@ -136,17 +141,16 @@ const uniqueMethods = (methods: readonly PaymentMethod[]): PaymentMethod[] => [
 ]
 
 export type CardInput = {
-  text: Pick<Dict, 'payTo' | 'payHere'>
+  text: Pick<Dict, 'payHere'>
   locale: Locale
-  /** The big line on the blue half. A page uses its name and the site itself uses its headline. */
+  /** The big line on the blue half. */
   title: string
-  label?: string
-  handle: string
+  label: string
   methods: readonly PaymentMethod[]
 }
 
-/** The 1200x630 link preview. It never shows an account number. */
-export async function drawCard({ text, locale, title, label = text.payTo, handle, methods }: CardInput): Promise<Blob> {
+/** The 1200x630 link preview that `npm run brand` saves in public/og. */
+export async function drawCard({ text, locale, title, label, methods }: CardInput): Promise<Blob> {
   const ctx = await canvas(CARD_WIDTH, CARD_HEIGHT, locale)
   const rtl = LOCALES[locale].dir === 'rtl'
   const mirror = (x: number, w = 0): number => (rtl ? CARD_WIDTH - x - w : x)
@@ -174,10 +178,8 @@ export async function drawCard({ text, locale, title, label = text.payTo, handle
   ctx.save()
   ctx.direction = 'ltr'
   ctx.textAlign = rtl ? 'right' : 'left'
-  let urlSize = 36
-  do ctx.font = font(urlSize--, 600)
-  while (ctx.measureText(`${SITE_HOST}/${handle}`).width > stub - 100)
-  ctx.fillText(handle ? `${SITE_HOST}/${handle}` : SITE_HOST, left, 540)
+  ctx.font = font(36, 600)
+  ctx.fillText(SITE_HOST, left, 540)
   ctx.restore()
 
   const all = uniqueMethods(methods)
@@ -207,77 +209,95 @@ export async function drawCard({ text, locale, title, label = text.payTo, handle
   return toPng(ctx)
 }
 
-export type StoryInput = {
-  t: Dict
-  locale: Locale
-  name: string
-  handle: string
-  url: string
-  methods: readonly PaymentMethod[]
-  request: PayRequest
-}
+type Row = { method: PaymentMethod; height: number }
 
-/** A 1080x1920 image for stories and WhatsApp status. Apps cover the top and bottom 250 px, so those stay empty. */
-export async function drawStory({ t, locale, name, handle, url, methods, request }: StoryInput): Promise<Blob> {
-  const ctx = await canvas(1080, 1920, locale)
+const rowHeight = (method: PaymentMethod): number => (method.kind === 'qris' ? 720 : 236)
+
+/**
+ * The image people send: every chosen account written out, with a scannable QRIS code.
+ * It grows with the number of accounts, because chat apps show tall images well.
+ */
+export async function drawSlip({ t, locale, page, request }: { t: Dict; locale: Locale; page: Page; request: PayRequest }): Promise<Blob> {
+  const rows: Row[] = page.methods.map((method) => ({ method, height: rowHeight(method) }))
+  const slip = { x: 60, y: 60, w: 960, h: 0 }
+  const headHeight = request.amount || request.note ? 420 : 320
+  slip.h = headHeight + rows.reduce((sum, { height }) => sum + height, 0) + 110
+  const ctx = await canvas(1080, slip.h + 120, locale)
   const rtl = LOCALES[locale].dir === 'rtl'
-  const slip = { x: 90, y: 270, w: 900, h: 1380 }
-  const start = rtl ? slip.x + slip.w - 64 : slip.x + 64
-  const width = slip.w - 128
+  const start = rtl ? slip.x + slip.w - 60 : slip.x + 60
+  const width = slip.w - 120
+  const mirror = (x: number, w: number): number => (rtl ? start - x - w : start + x)
 
   ctx.fillStyle = DESK
-  ctx.fillRect(0, 0, 1080, 1920)
+  ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height)
   box(ctx, slip, 26, PAPER)
-  const head = { x: slip.x, y: slip.y, w: slip.w, h: 470 }
+  const head = { x: slip.x, y: slip.y, w: slip.w, h: headHeight }
   box(ctx, head, [26, 26, 0, 0], INK)
   waves(ctx, head)
-  perforation(ctx, [slip.x, head.y + head.h], [slip.x + slip.w, head.y + head.h])
 
   ctx.textAlign = 'start'
   ctx.fillStyle = 'rgba(255,255,255,.82)'
-  ctx.font = font(36, 600)
-  ctx.fillText(t.payTo, start, 360)
-  const ask = [request.amount && formatRupiah(request.amount), request.note].filter(Boolean)
-  const { size, lines } = fitLines(ctx, name, { width, sizes: [112, 96, 80, 66], maxLines: 2 })
+  ctx.font = font(34, 600)
+  ctx.fillText(t.payTo, start, slip.y + 78)
+  const title = fitLines(ctx, page.name, { width, sizes: [100, 84, 70, 58], maxLines: 2, height: 200 })
   ctx.fillStyle = PAPER
-  ctx.font = font(size)
-  lines.forEach((line, i) => ctx.fillText(line, start, 385 + size * (0.9 + i * 1.04)))
-  if (ask.length) {
-    const fitted = fitLines(ctx, ask.join(' · '), { width, sizes: [58, 46, 38], maxLines: 1 })
+  ctx.font = font(title.size)
+  title.lines.forEach((line, i) => ctx.fillText(line, start, slip.y + 96 + title.size * (0.9 + i * 1.04)))
+  const ask = [request.amount && formatRupiah(request.amount), request.note].filter(Boolean).join(' · ')
+  if (ask) {
+    const fitted = fitLines(ctx, ask, { width, sizes: [54, 44, 36], maxLines: 1 })
     ctx.font = font(fitted.size, 700)
-    ctx.fillText(fitted.lines[0] ?? '', start, 690)
+    ctx.fillText(fitted.lines[0] ?? '', start, slip.y + headHeight - 44)
   }
 
-  qr(ctx, url, 270, 790, 540)
-  ctx.fillStyle = TEXT
+  let y = slip.y + headHeight
+  /** Numbers and addresses read left to right in every language. */
+  const plain = (text: string, x: number, top: number, sizes: readonly number[]): void => {
+    ctx.save()
+    ctx.direction = 'ltr'
+    ctx.textAlign = rtl ? 'right' : 'left'
+    const fitted = fitLines(ctx, text, { width, sizes, maxLines: 1 })
+    ctx.font = font(fitted.size)
+    ctx.fillText(fitted.lines[0] ?? '', x, top)
+    ctx.restore()
+  }
+  rows.forEach(({ method, height }, index) => {
+    if (index) {
+      ctx.fillStyle = '#d3d7f3'
+      ctx.fillRect(slip.x, y, slip.w, 2)
+    }
+    badge(ctx, method, { x: mirror(0, 84), y: y + 32, w: 84, h: 60 })
+    ctx.fillStyle = TEXT
+    ctx.font = font(36, 700)
+    const code = method.kind === 'account' ? accountProvider(method.provider).code : ''
+    ctx.fillText(methodLabel(method) + (code ? ` · ${fill(t.bankCode, { code })}` : ''), mirror(108, 0), y + 75)
+    switch (method.kind) {
+      case 'account':
+        plain(groupDigits(method.number).join(' '), start, y + 156, [60, 52, 44])
+        ctx.font = font(32, 600)
+        ctx.fillText(wrap(ctx, method.holder, width)[0] ?? '', start, y + 204)
+        break
+      case 'link':
+        plain(method.url.replace('https://', ''), start, y + 160, [48, 40, 32, 24])
+        break
+      case 'qris': {
+        const qris = parseQris(method.payload)
+        qr(ctx, method.payload, 540 - 260, y + 116, 520)
+        ctx.save()
+        ctx.textAlign = 'center'
+        ctx.font = font(32, 700)
+        ctx.fillText(qris.ok ? qris.value.merchant : '', 540, y + 684)
+        ctx.restore()
+      }
+    }
+    y += height
+  })
+  ctx.fillStyle = '#eef0ff'
+  ctx.fillRect(slip.x, y, slip.w, 2)
+  ctx.fillStyle = '#565b7c'
   ctx.textAlign = 'center'
-  ctx.font = font(46)
-  ctx.fillText(t.storyScan, 540, 1400)
-  ctx.direction = 'ltr'
-  ctx.fillStyle = INK
-  const address = fitLines(ctx, `${SITE_HOST}/${handle}`, { width, sizes: [42, 36, 30], maxLines: 1 })
-  ctx.font = font(address.size, 700)
-  ctx.fillText(address.lines[0] ?? '', 540, 1460)
-
-  const shown = uniqueMethods(methods).slice(0, 7)
-  const row = shown.length * 98 - 14
-  shown.forEach((method, i) => badge(ctx, method, { x: 540 - row / 2 + i * 98, y: 1525, w: 84, h: 64 }))
-  return toPng(ctx)
-}
-
-/** A plain white image, because bank apps read QR codes from the gallery most reliably that way. */
-export async function drawQr({ text, title, caption }: { text: string; title: string; caption: string }): Promise<Blob> {
-  const ctx = await canvas(1080, 1300, 'en')
-  ctx.fillStyle = PAPER
-  ctx.fillRect(0, 0, 1080, 1300)
-  ctx.textAlign = 'center'
-  ctx.fillStyle = '#000'
-  const { size, lines } = fitLines(ctx, title, { width: 920, sizes: [64, 52, 42], maxLines: 2 })
-  ctx.font = font(size)
-  lines.forEach((line, i) => ctx.fillText(line, 540, 110 + i * size * 1.1))
-  qr(ctx, text, 110, 250, 860)
-  const foot = fitLines(ctx, caption, { width: 920, sizes: [42, 34, 28], maxLines: 1 })
-  ctx.font = font(foot.size, 700)
-  ctx.fillText(foot.lines[0] ?? '', 540, 1220)
+  const foot = fitLines(ctx, t.checkName, { width, sizes: [30, 26, 22], maxLines: 1 })
+  ctx.font = font(foot.size, 600)
+  ctx.fillText(foot.lines[0] ?? '', 540, y + 66)
   return toPng(ctx)
 }

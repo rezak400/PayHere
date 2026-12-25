@@ -52,10 +52,7 @@ async function run(device: string): Promise<void> {
   const browser = await { chromium, webkit }[engine].launch()
   const touch = options.hasTouch === true
   const problems: string[] = []
-  const context = await browser.newContext({
-    ...options, locale: 'id-ID',
-    extraHTTPHeaders: { 'CF-Connecting-IP': `203.0.113.${Object.keys(targets).indexOf(device) + 1}` },
-  })
+  const context = await browser.newContext({ ...options, locale: 'id-ID' })
   try {
     // WhatsApp itself is replaced, so the check sees exactly what it would receive.
     await context.route(/^https:\/\/wa\.me\//, (route) => route.fulfill({ contentType: 'text/html', body: 'WhatsApp' }))
@@ -81,12 +78,10 @@ async function run(device: string): Promise<void> {
       await page.screenshot({ path: `${shots}/${device}-${screen}.png`, animations: 'disabled' })
     }
 
-    const handle = `uji-${device.replace(/[^a-z0-9]/g, '').slice(0, 14)}-${Date.now().toString(36).slice(-5)}`
     await page.goto(origin)
     await page.evaluate(() => document.fonts.ready)
     await check('landing')
     await page.fill('#name', 'Rina Contoh')
-    await page.fill('#handle', handle)
     for (const [provider, number] of [['bca', '1234567890'], ['gopay', '081200000000'], ['mandiri', '1230000000001']]) {
       await press('#add-method')
       if (provider === 'bca') await check('picker')
@@ -109,7 +104,7 @@ async function run(device: string): Promise<void> {
     }
     assert.equal(await page.locator('.method-row').count(), 3)
     await check('builder')
-    await press('#publish')
+    await press('#save')
     await page.waitForSelector('#chooser')
 
     await press('.choice:has(input)')
@@ -121,43 +116,34 @@ async function run(device: string): Promise<void> {
     await page.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }))
     const hidden = await page.evaluate(() => {
       const bar = document.querySelector('.share-bar')?.getBoundingClientRect().top ?? 0
-      return [...document.querySelectorAll('.foot a, .chip')].filter((element) => element.getBoundingClientRect().bottom > bar + 1).length
+      return [...document.querySelectorAll('.foot a, .chip, .links a, .message')].filter((element) => element.getBoundingClientRect().bottom > bar + 1).length
     })
-    if (hidden) problems.push(`chooser: ${hidden} controls stay behind the share bar`)
+    if (hidden) problems.push(`chooser: ${hidden} parts stay behind the share bar`)
+    await page.screenshot({ path: `${shots}/${device}-chooser-end.png` })
 
     const popup = context.waitForEvent('page')
     await press('#whatsapp')
     const whatsapp = await popup
     await whatsapp.waitForURL(/^https:\/\/wa\.me\//)
-    const text = new URL(whatsapp.url()).searchParams.get('text') ?? ''
-    const link = text.split('\n').at(-1) ?? ''
-    assert.equal(text, `Halo, ini rekening Rina Contoh:\n\n*BCA* (Kode bank 014)\n1234567890\nRina Contoh\n\n*GoPay*\n081200000000\nRina Contoh\n\nJumlah: Rp150.000\nUntuk: Makan malam\n\n${link}`)
-    assert.ok(link.startsWith(`${origin}/${handle}?m=`))
+    assert.equal(
+      new URL(whatsapp.url()).searchParams.get('text'),
+      'Halo, ini rekening Rina Contoh:\n\n*BCA* (Kode bank 014)\n1234567890\nRina Contoh\n\n*GoPay*\n081200000000\nRina Contoh\n\nJumlah: Rp150.000\nUntuk: Makan malam',
+    )
     await whatsapp.close()
 
     await press('#copy-text')
     await page.waitForSelector('#copy-text.done')
-    await press('#more')
-    await check('share')
-    await press('[data-image=story]')
+    await press('#make-image')
     await page.waitForSelector('#image[open]')
     await page.evaluate(() => document.querySelector<HTMLImageElement>('#image-preview')?.decode())
-    await check('story')
+    await check('image')
     await press('#image [data-close]')
-    await press('#share [data-close]')
 
-    await page.goto(link + '#view')
-    await page.waitForSelector('#payer:not([hidden])')
-    assert.equal(await page.locator('.line').count(), 2)
-    await press('.line .copy')
-    await page.waitForSelector('.line .copy.done')
-    await check('pay')
-    await page.goto(`${origin}/${handle}/edit`)
-    await page.waitForSelector('#workbench:not([hidden])')
+    await page.reload()
+    await page.waitForSelector('#chooser')
+    await press('a[href="#edit"]')
+    await page.waitForSelector('#builder')
     await check('edit')
-    await press('[data-open=delete]')
-    await press('#delete-yes')
-    await page.waitForURL(`${origin}/`)
   } catch (error) {
     problems.push(error instanceof Error ? error.message : String(error))
   } finally {

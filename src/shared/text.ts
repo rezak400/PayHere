@@ -12,4 +12,6 @@ export function cleanText(input: unknown, max: number): string {
 
 export const groupDigits = (digits: string): string[] => digits.match(/.{1,4}/g) ?? []
 
-export const formatRupiah = (amount: number): string => `Rp${String(amount).replace(/\B(?=(\d{3})+$)/g, '.')}`
+export const groupThousands = (digits: string): string => digits.replace(/\B(?=(\d{3})+$)/g, '.')
+
+export const formatRupiah = (amount: number): string => `Rp${groupThousands(String(amount))}`

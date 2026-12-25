@@ -1,13 +1,15 @@
 import type { FC } from 'hono/jsx'
 import { fill } from '../shared/i18n/fill.ts'
 import type { Dict } from '../shared/i18n/en.ts'
-import { methodBadge, methodLabel, type Page, type PaymentMethod } from '../shared/page.ts'
+import type { Locale } from '../shared/locales.ts'
+import { isMethodId, methodBadge, methodLabel, type MethodId, type Page, type PaymentMethod } from '../shared/page.ts'
 import { parseQris } from '../shared/qris.ts'
-import { MAX_NOTE, type PayRequest } from '../shared/request.ts'
-import { SITE_HOST } from '../shared/site.ts'
-import { groupDigits } from '../shared/text.ts'
+import { MAX_NOTE, shareText, whatsappUrl, type PayRequest } from '../shared/share.ts'
+import { cleanText, groupDigits, groupThousands } from '../shared/text.ts'
 import { Badge } from '../ui/badge.tsx'
 import { Icon } from '../ui/icons.tsx'
+import { Message } from '../ui/message.tsx'
+import { $, copy, find, render } from './dom.ts'
 
 export function methodSummary(method: PaymentMethod): { number: string; holder: string } {
   switch (method.kind) {
@@ -38,13 +40,11 @@ const Choice: FC<{ method: PaymentMethod; checked: boolean }> = ({ method, check
 }
 
 /** Tap accounts, then send. Everything else on the screen stays quieter than that. */
-export const Chooser: FC<{ t: Dict; page: Page; request: PayRequest; picked: ReadonlySet<string> }> = ({ t, page, request, picked }) => {
-  const occasions = [t.occasionMeal, t.occasionTrip, t.occasionGift, t.occasionRent]
-  return (
-    <form class="slip chooser" id="chooser" novalidate>
+const Chooser: FC<{ t: Dict; page: Page; picked: ReadonlySet<string> }> = ({ t, page, picked }) => (
+  <>
+    <form class="slip form chooser" id="chooser" novalidate>
       <header class="slip-head">
         <h1 class={page.name.length > 18 ? 'slip-name long' : 'slip-name'}><bdi>{page.name}</bdi></h1>
-        <p class="slip-url" dir="ltr">{SITE_HOST}/{page.handle}</p>
       </header>
       <div class="chooser-bar">
         <p id="picked-count" role="status">{t.pickHint}</p>
@@ -61,21 +61,120 @@ export const Chooser: FC<{ t: Dict; page: Page; request: PayRequest; picked: Rea
         </div>
         <div class="field">
           <label for="note">{t.requestFor} <span class="optional">({t.optional})</span></label>
-          <input id="note" maxlength={MAX_NOTE} autocomplete="off" value={request.note} />
-          <div class="chips">{occasions.map((text) => <button type="button" class="chip" data-occasion={text}>{text}</button>)}</div>
+          <input id="note" maxlength={MAX_NOTE} autocomplete="off" />
+          <div class="chips">
+            {[t.occasionMeal, t.occasionTrip, t.occasionGift, t.occasionRent].map((text) => <button type="button" class="chip" data-occasion={text}>{text}</button>)}
+          </div>
         </div>
       </div>
     </form>
-  )
+    <section class="preview" id="message-section" aria-labelledby="message-title" hidden>
+      <h2 class="preview-title" id="message-title">{t.preview}</h2>
+      <div class="chat" id="message" />
+    </section>
+    <p class="publish links"><a href="#edit">{t.editAccounts}</a></p>
+    <div class="share-bar">
+      <a class="button large" id="whatsapp" target="_blank" rel="noopener noreferrer">{fill(t.shareWhatsapp, { count: '0' })}</a>
+      <button type="button" class="button quiet large" id="copy-text" aria-label={t.copy}>
+        <span class="copy-idle"><Icon name="copy" /></span>
+        <span class="copy-done" hidden><Icon name="check" /></span>
+      </button>
+      <button type="button" class="button quiet large" id="make-image" aria-label={t.shareImage}><Icon name="image" /></button>
+    </div>
+  </>
+)
+
+let objectUrl = ''
+let currentImage: File | undefined
+
+export function bindImageDialog(): void {
+  $('#image-share', HTMLElement).addEventListener('click', () => {
+    if (currentImage) navigator.share({ files: [currentImage] }).catch(() => undefined)
+  })
 }
 
-export const ShareBar: FC<{ t: Dict }> = ({ t }) => (
-  <div class="share-bar">
-    <a class="button large" id="whatsapp" target="_blank" rel="noopener noreferrer">{fill(t.shareWhatsapp, { count: '0' })}</a>
-    <button type="button" class="button quiet large" id="copy-text" aria-label={t.copy}>
-      <span class="copy-idle"><Icon name="copy" /></span>
-      <span class="copy-done" hidden><Icon name="check" /></span>
-    </button>
-    <button type="button" class="button quiet large" id="more" aria-label={t.more}><Icon name="share" /></button>
-  </div>
-)
+/** Shows the image before it is shared. In-app browsers ignore downloads, and there a long press still saves it. */
+function showImage(png: Blob, alt: string): void {
+  URL.revokeObjectURL(objectUrl)
+  objectUrl = URL.createObjectURL(png)
+  currentImage = new File([png], 'rekening.png', { type: 'image/png' })
+  Object.assign($('#image-preview', HTMLImageElement), { src: objectUrl, alt })
+  $('#image-download', HTMLAnchorElement).href = objectUrl
+  $('#image-share', HTMLElement).hidden = !navigator.canShare?.({ files: [currentImage] })
+  $('#image', HTMLDialogElement).showModal()
+}
+
+export function showChooser(root: Element, { t, locale, page }: { t: Dict; locale: Locale; page: Page }): void {
+  const picked = new Set<MethodId>(page.methods.length === 1 ? [page.methods[0].id] : [])
+  const ask: { amount: number; note: string } = { amount: 0, note: '' }
+
+  const chosen = (): Page | undefined => {
+    const [first, ...rest] = page.methods.filter((method) => picked.has(method.id))
+    return first && { name: page.name, methods: [first, ...rest] }
+  }
+  const request = (): PayRequest => ({ ...(ask.amount > 0 && { amount: ask.amount }), ...(ask.note && { note: ask.note }) })
+
+  render(root, <Chooser t={t} page={page} picked={picked} />)
+  const form = $('#chooser', HTMLFormElement)
+  const whatsapp = $('#whatsapp', HTMLAnchorElement)
+  const amount = $('#amount', HTMLInputElement)
+  const note = $('#note', HTMLInputElement)
+
+  const refresh = (): void => {
+    const selection = chosen()
+    const text = selection ? shareText(t, selection, request()) : ''
+    const count = String(picked.size)
+    whatsapp.textContent = fill(t.shareWhatsapp, { count })
+    whatsapp.setAttribute('aria-disabled', String(!selection))
+    if (selection) whatsapp.href = whatsappUrl(text)
+    else whatsapp.removeAttribute('href')
+    $('#copy-text', HTMLButtonElement).disabled = !selection
+    $('#make-image', HTMLButtonElement).disabled = !selection
+    $('#picked-count', HTMLElement).textContent = selection ? fill(t.selected, { count }) : t.pickHint
+    $('#message-section', HTMLElement).hidden = !selection
+    render($('#message', HTMLElement), <Message text={text} />)
+    const all = find('#pick-all')
+    if (all) all.textContent = picked.size === page.methods.length ? t.clearAll : t.selectAll
+  }
+
+  form.addEventListener('submit', (event) => event.preventDefault())
+  form.addEventListener('change', ({ target }) => {
+    if (!(target instanceof HTMLInputElement) || target.name !== 'm' || !isMethodId(target.value)) return
+    if (target.checked) picked.add(target.value)
+    else picked.delete(target.value)
+    refresh()
+  })
+  find('#pick-all')?.addEventListener('click', () => {
+    const every = picked.size < page.methods.length
+    for (const { id } of page.methods) every ? picked.add(id) : picked.delete(id)
+    for (const box of form.querySelectorAll<HTMLInputElement>('input[name=m]')) box.checked = every
+    refresh()
+  })
+  amount.addEventListener('input', () => {
+    const digits = amount.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 12)
+    amount.value = groupThousands(digits)
+    ask.amount = Number(digits)
+    refresh()
+  })
+  note.addEventListener('input', () => {
+    ask.note = cleanText(note.value, MAX_NOTE)
+    refresh()
+  })
+  form.addEventListener('click', ({ target }) => {
+    const chip = target instanceof Element ? target.closest<HTMLElement>('[data-occasion]') : null
+    if (!chip) return
+    note.value = ask.note = chip.dataset.occasion ?? ''
+    refresh()
+  })
+  $('#copy-text', HTMLElement).addEventListener('click', ({ currentTarget }) => {
+    const selection = chosen()
+    if (selection && currentTarget instanceof HTMLElement) void copy(currentTarget, shareText(t, selection, request()), t)
+  })
+  $('#make-image', HTMLElement).addEventListener('click', async () => {
+    const selection = chosen()
+    if (!selection) return
+    const { drawSlip } = await import('./draw.ts')
+    showImage(await drawSlip({ t, locale, page: selection, request: request() }), fill(t.shareGreeting, { name: page.name }))
+  })
+  refresh()
+}

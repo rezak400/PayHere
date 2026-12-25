@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { parseMethod, parsePageInput } from '../src/shared/page.ts'
+import { parseMethod, parsePage } from '../src/shared/page.ts'
 import { linkIds, LINKS, normalizeLink } from '../src/shared/providers.ts'
 import { fakeQris } from './fixtures.ts'
 
@@ -79,28 +79,24 @@ describe('payment links', () => {
 
 describe('a page', () => {
   const valid = {
-    handle: ' Rina-Contoh ',
     name: '  Rina\u202e   Contoh\n',
-    locale: 'en',
     methods: [{ id: 'aaaa', kind: 'qris', payload: fakeQris() }],
     admin: true,
   }
 
   test('comes out clean, with nothing the caller added', () => {
-    expect(parsePageInput(valid)).toEqual({
+    expect(parsePage(valid)).toEqual({
       ok: true,
-      value: { handle: 'rina-contoh', name: 'Rina Contoh', locale: 'en', methods: [{ id: 'aaaa', kind: 'qris', payload: fakeQris() }] },
+      value: { name: 'Rina Contoh', methods: [{ id: 'aaaa', kind: 'qris', payload: fakeQris() }] },
     })
   })
 
   test('reports every problem at once, by field', () => {
-    const bad = { handle: 'bca', name: '', locale: 'xx', methods: [{ id: 'aaaa', kind: 'account', provider: 'bca', number: '1', holder: '' }] }
-    expect(parsePageInput(bad)).toEqual({
+    const bad = { name: '', methods: [{ id: 'aaaa', kind: 'account', provider: 'bca', number: '1', holder: '' }] }
+    expect(parsePage(bad)).toEqual({
       ok: false,
       error: [
         { field: 'name', code: 'nameRequired' },
-        { field: 'handle', code: 'handleReserved' },
-        { field: 'locale', code: 'localeInvalid' },
         { field: 'methods.0.number', code: 'numberLength' },
         { field: 'methods.0.holder', code: 'holderRequired' },
       ],
@@ -108,15 +104,15 @@ describe('a page', () => {
   })
 
   test('holds between 1 and 20 methods', () => {
-    expect(parsePageInput({ ...valid, methods: [] })).toEqual({ ok: false, error: [{ field: 'methods', code: 'methodsRequired' }] })
-    expect(parsePageInput({ ...valid, methods: Array.from({ length: 21 }, (_, i) => ({ ...valid.methods[0], id: `a${String(i).padStart(3, '0')}` })) })).toEqual({
+    expect(parsePage({ ...valid, methods: [] })).toEqual({ ok: false, error: [{ field: 'methods', code: 'methodsRequired' }] })
+    expect(parsePage({ ...valid, methods: Array.from({ length: 21 }, (_, i) => ({ ...valid.methods[0], id: `a${String(i).padStart(3, '0')}` })) })).toEqual({
       ok: false,
       error: [{ field: 'methods', code: 'methodsMany' }],
     })
   })
   test('refuses two methods with the same id', () => {
     const [method] = valid.methods
-    expect(parsePageInput({ ...valid, methods: [method, method] })).toEqual({
+    expect(parsePage({ ...valid, methods: [method, method] })).toEqual({
       ok: false,
       error: [{ field: 'methods.1.provider', code: 'methodInvalid' }],
     })

@@ -8,8 +8,8 @@ import {
 import { parseQris } from '../shared/qris.ts'
 import { Badge } from '../ui/badge.tsx'
 import { Icon } from '../ui/icons.tsx'
-import { DialogHead } from '../ui/share-dialog.tsx'
-import { QrSvg } from '../ui/slip.tsx'
+import { DialogHead } from '../ui/dialog.tsx'
+import { QrSvg } from '../ui/qr.tsx'
 import { $, find, render } from './dom.ts'
 import { errorText } from './messages.ts'
 

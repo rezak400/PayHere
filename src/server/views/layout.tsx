@@ -3,27 +3,25 @@ import { raw } from 'hono/html'
 import type { Dict } from '../../shared/i18n/en.ts'
 import { LOCALES, localeCodes, type Locale } from '../../shared/locales.ts'
 import { DESK_DARK, DESK_LIGHT } from '../../shared/site.ts'
-import type { BuilderBoot, PayBoot } from '../../ui/boot.ts'
+import type { Boot } from '../../ui/boot.ts'
 import { Icon } from '../../ui/icons.tsx'
 import { metaTags, type Meta } from '../meta.ts'
 
-const asset = (dev: string, built: string): string => (import.meta.env.DEV ? dev : `${built}?v=${__BUILD_ID__}`)
+const asset = (dev: string, built: string): string => (import.meta.env.DEV ? dev : built)
 
 const styles = asset('/src/styles/main.css', '/assets/main.css')
-const scripts = {
-  pay: asset('/src/client/pay.tsx', '/assets/pay.js'),
-  builder: asset('/src/client/builder.tsx', '/assets/builder.js'),
-}
+const script = asset('/src/client/home.tsx', '/assets/home.js')
 
 type LayoutProps = {
   t: Dict
   locale: Locale
   title: string
-  /** Path and query of this page without its lang parameter. The language menu returns here. */
+  /** The language menu returns to this path. */
   here: string
   meta?: Meta
   indexable?: boolean
-  script?: { name: 'pay'; boot: PayBoot } | { name: 'builder'; boot: BuilderBoot }
+  /** Only the home page runs a script. */
+  boot?: Boot
   children?: Child
 }
 
@@ -49,7 +47,7 @@ export const LanguageMenu: FC<{ t: Dict; locale: Locale; here: string }> = ({ t,
   </details>
 )
 
-export const Layout: FC<LayoutProps> = ({ t, locale, title, here, meta, indexable, script, children }) => (
+export const Layout: FC<LayoutProps> = ({ t, locale, title, here, meta, indexable, boot, children }) => (
   <html lang={locale} dir={LOCALES[locale].dir}>
     <head>
       <meta charset="utf-8" />
@@ -73,7 +71,7 @@ export const Layout: FC<LayoutProps> = ({ t, locale, title, here, meta, indexabl
       <link rel="manifest" href="/manifest.webmanifest" />
       <link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin="" />
       <link rel="stylesheet" href={styles} />
-      {script && <script type="module" src={scripts[script.name]} />}
+      {boot && <script type="module" src={script} />}
     </head>
     <body>
       <a class="skip" href="#main">{t.skip}</a>
@@ -88,7 +86,7 @@ export const Layout: FC<LayoutProps> = ({ t, locale, title, here, meta, indexabl
         <a href="https://zatech.id" rel="noopener">zatech.id</a>
       </footer>
       <div id="announce" class="toast" role="status" aria-live="polite" />
-      {script && <script type="application/json" id="boot">{raw(JSON.stringify(script.boot).replace(/</g, '\\u003c'))}</script>}
+      {boot && <script type="application/json" id="boot">{raw(JSON.stringify(boot).replace(/</g, '\\u003c'))}</script>}
     </body>
   </html>
 )

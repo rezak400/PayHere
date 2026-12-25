@@ -63,7 +63,6 @@ export async function copy(button: HTMLElement, text: string, messages: { copied
   const copied = await writeClipboard(text)
   button.focus()
   if (copied) flashCopied(button)
-  else document.documentElement.classList.add('copy-blocked')
   toast(copied ? messages.copied : messages.copyFailed)
 }
 
@@ -81,15 +80,13 @@ function trackKeyboard(): void {
   view.addEventListener('scroll', update)
 }
 
-/** Copy buttons, dialog buttons and the language menu work the same on every page. */
-export function bindPage(messages: { copied: string; copyFailed: string }): void {
+/** Dialog buttons and the language menu. */
+export function bindPage(): void {
   document.documentElement.classList.add('js')
   trackKeyboard()
   document.addEventListener('click', (event) => {
     if (!(event.target instanceof Element)) return
     const { target } = event
-    const copyable = target.closest<HTMLElement>('[data-copy]')
-    if (copyable) void copy(copyable, copyable.dataset.copy ?? '', messages)
     const opener = target.closest<HTMLElement>('[data-open]')
     if (opener) $(`#${opener.dataset.open}`, HTMLDialogElement).showModal()
     if (target.closest('[data-close]') || target instanceof HTMLDialogElement) target.closest('dialog')?.close()

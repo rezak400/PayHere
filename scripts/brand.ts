@@ -21,7 +21,7 @@ for (const locale of localeCodes) {
       const { drawCard } = await import(/* @vite-ignore */ drawModule)
       const { examplePage } = await import(/* @vite-ignore */ exampleModule)
       const png: Blob = await drawCard({
-        text, locale, title, label, handle: '',
+        text, locale, title, label,
         methods: [
           ...examplePage.methods,
           { id: 'aaa1', kind: 'account', provider: 'mandiri', number: '', holder: '' },
@@ -31,7 +31,7 @@ for (const locale of localeCodes) {
       })
       return [...new Uint8Array(await png.arrayBuffer())]
     },
-    { locale, title: t.homeTitle, label: t.brand, text: { payTo: t.payTo, payHere: t.payHere } },
+    { locale, title: t.homeTitle, label: t.brand, text: { payHere: t.payHere } },
   )
   await writeFile(new URL(`og/${locale}.png`, out), Uint8Array.from(bytes))
   console.log(`og/${locale}.png ${Math.round(bytes.length / 1024)} KB`)

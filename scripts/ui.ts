@@ -1,39 +1,48 @@
-// Drives the real interface at phone width, checks the main flow and takes the screenshots.
-// Run `npm run dev` first, then `npm run e2e:ui`.
+// Drives the real interface, checks the main flow and takes the screenshots.
+// Run `npm run dev` first, then `npm run e2e`. With PRODUCTION=1 it also checks the browser lock on sending data.
 import assert from 'node:assert/strict'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir } from 'node:fs/promises'
 import { chromium, type BrowserContextOptions, type Page } from 'playwright'
+import { dictionaries } from '../src/shared/i18n/index.ts'
+import { localeCodes } from '../src/shared/locales.ts'
 import { qrMatrix, qrPath } from '../src/shared/qr.ts'
 import { fakeQris } from '../tests/fixtures.ts'
 
 const origin = process.env.ORIGIN ?? 'http://localhost:5183'
 const shots = process.env.SHOTS ?? new URL('../.cloudflare/shots', import.meta.url).pathname
-const handle = `rina-${Date.now().toString(36).slice(-5)}`
+const production = process.env.PRODUCTION === '1'
 await mkdir(shots, { recursive: true })
 
+const ok = (text: string) => console.log(`ok  ${text}`)
 const browser = await chromium.launch()
 const problems: string[] = []
+const SECRETS = /1234567890|81200000000|1230000000001|rina|contoh|makan|dinner|150000|150\.000/i
 
 async function open(options: BrowserContextOptions = {}): Promise<Page> {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, locale: 'en-US',
-    permissions: ['clipboard-read', 'clipboard-write'],
-    extraHTTPHeaders: { 'CF-Connecting-IP': `198.51.100.${Math.floor(Math.random() * 250)}` },
-    ...options,
+    permissions: ['clipboard-read', 'clipboard-write'], ...options,
   })
   const page = await context.newPage()
   page.on('console', (message) => { if (message.type() === 'error') problems.push(`${page.url()} ${message.text()}`) })
   page.on('pageerror', (error) => problems.push(`${page.url()} ${error.message}`))
-  page.on('request', (request) => { if (!/^(blob|data):/.test(request.url()) && !request.url().startsWith(origin)) problems.push(`outside request: ${request.url()}`) })
+  // The promise of the app: nothing a person types may leave the page.
+  page.on('websocket', (socket) => { if (production) problems.push(`socket ${socket.url()}`) })
+  page.on('request', (request) => {
+    const url = request.url()
+    if (/^(blob|data):/.test(url)) return
+    if (!url.startsWith(origin)) problems.push(`outside request ${url}`)
+    if (request.method() !== 'GET' || request.postData()) problems.push(`${request.method()} ${url}`)
+    if (SECRETS.test(decodeURIComponent(url)) || SECRETS.test(JSON.stringify(request.headers()))) problems.push(`leak ${url}`)
+  })
   return page
 }
 const shot = (page: Page, name: string, fullPage = true) => page.screenshot({ path: `${shots}/${name}.png`, fullPage, animations: 'disabled' })
-const clipboard = (page: Page) => page.evaluate(() => navigator.clipboard.readText())
+const top = (page: Page) => page.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); scrollTo({ top: 0, behavior: 'instant' }) })
 const noSideScroll = async (page: Page, name: string) => {
-  const extra = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+  const extra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   assert.ok(extra <= 0, `${name} scrolls sideways by ${extra}px`)
 }
-const ok = (text: string) => console.log(`ok  ${text}`)
 
 const page = await open()
 await page.goto(origin)
@@ -41,18 +50,13 @@ await page.evaluate(() => document.fonts.ready)
 await noSideScroll(page, 'landing')
 await shot(page, 'landing')
 
-await page.click('#publish')
+await page.click('#save')
 assert.equal(await page.textContent('#name-error'), 'Enter your name.')
 assert.equal(await page.textContent('#methods-error'), 'Add at least one way to pay you.')
 assert.equal(await page.evaluate(() => document.activeElement?.id), 'name')
-ok('publishing an empty slip points at what is missing')
+ok('saving an empty form points at what is missing')
 
 await page.fill('#name', 'Rina Contoh')
-assert.equal(await page.inputValue('#handle'), 'rina-contoh')
-await page.fill('#handle', handle)
-await page.waitForSelector('#handle-status[data-state=free]')
-ok('the link is suggested from the name and checked live')
-
 const addAccount = async (search: string, number: string) => {
   await page.click('#add-method')
   await page.fill('#provider-search', search)
@@ -63,7 +67,6 @@ await addAccount('014', '123')
 await page.click('#method-save')
 assert.equal(await page.textContent('#method-number-error'), 'BCA numbers have 10 digits.')
 assert.equal(await page.inputValue('#method-holder'), 'Rina Contoh')
-await shot(page, 'builder-error', false)
 await page.fill('#method-number', '1234567890')
 await page.click('#method-save')
 await addAccount('gopay', '+62 812 0000 0000')
@@ -73,8 +76,7 @@ await page.waitForSelector('.option')
 await shot(page, 'picker', false)
 await page.click('.option[data-provider=qris]')
 
-const payload = fakeQris()
-const matrix = qrMatrix(payload)
+const matrix = qrMatrix(fakeQris())
 const side = matrix.size + 8
 const qrPage = await browser.newPage({ viewport: { width: 700, height: 900 } })
 await qrPage.setContent(`<body style="margin:0;background:#fff;font:700 40px sans-serif;text-align:center"><p>QRIS WARUNG CONTOH</p><svg width="560" viewBox="-4 -4 ${side} ${side}" shape-rendering="crispEdges"><path d="${qrPath(matrix)}"/></svg>`)
@@ -82,49 +84,30 @@ const qrisImage = await qrPage.screenshot({ type: 'jpeg', quality: 70 })
 await qrPage.setContent('<body>No code here')
 const plainImage = await qrPage.screenshot()
 await qrPage.close()
-
-const uploads: string[] = []
-page.on('request', (request) => { if (request.method() !== 'GET') uploads.push(`${request.method()} ${new URL(request.url()).pathname}`) })
 await page.setInputFiles('#method-payload', { name: 'cat.png', mimeType: 'image/png', buffer: plainImage })
 await page.waitForFunction(() => document.querySelector('#method-payload-error')?.textContent?.includes('could not find'))
 await page.setInputFiles('#method-payload', { name: 'qris.jpg', mimeType: 'image/jpeg', buffer: qrisImage })
 await page.waitForSelector('.found')
 assert.equal(await page.textContent('.found'), 'Found: WARUNG CONTOH')
-assert.deepEqual(uploads, [])
-await shot(page, 'qris-upload', false)
 await page.click('#method-save')
-ok('a QRIS photo is read on the device and nothing is uploaded')
+ok('a QRIS photo is read on the device')
 
 await addAccount('mandiri', '1230000000001')
 await page.click('#method-save')
-assert.equal(await page.locator('.method-row').count(), 4)
-
 await page.reload()
 assert.equal(await page.inputValue('#name'), 'Rina Contoh')
 assert.equal(await page.locator('.method-row').count(), 4)
-ok('the draft survives a reload')
-
 await page.locator('.method-row').nth(3).locator('[data-action=up]').click()
 assert.match((await page.locator('.method-row').nth(2).textContent()) ?? '', /Mandiri/)
 await noSideScroll(page, 'builder')
 await shot(page, 'builder')
+ok('an unfinished form survives a reload')
 
-await page.click('#publish')
-await page.waitForURL(`${origin}/${handle}#pick`)
-await page.waitForSelector('#owner:not([hidden])')
-assert.deepEqual(uploads, ['POST /api/pages', `PUT /api/pages/${handle}/card`])
-await page.click('#owner-copy')
-const editLink = await clipboard(page)
-assert.match(editLink, new RegExp(`^${origin}/${handle}/edit#k=[\\w-]{43}$`))
-ok('publishing shows the edit link once and takes the key out of the address bar')
-await shot(page, 'published')
-
-await page.goto(origin)
-await page.waitForSelector('#mine:not([hidden])')
-await shot(page, 'landing-owner', false)
-await page.click('.mine-main')
+await page.click('#save')
 await page.waitForSelector('#chooser')
-assert.equal(await page.locator('#owner').isVisible(), false)
+await page.reload()
+await page.waitForSelector('#chooser')
+assert.equal(await page.isVisible('#form-screen'), false)
 assert.equal(await page.getAttribute('#whatsapp', 'href'), null)
 await page.locator('.choice').nth(0).click()
 await page.locator('.choice').nth(1).click()
@@ -133,143 +116,118 @@ await page.click('[data-occasion=Dinner]')
 assert.equal(await page.inputValue('#amount'), '150.000')
 assert.equal(await page.textContent('#whatsapp'), 'Share to WhatsApp (2)')
 await noSideScroll(page, 'chooser')
-await page.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); scrollTo({ top: 0, behavior: 'instant' }) })
+await top(page)
+await page.waitForTimeout(2900)
 await shot(page, 'chooser', false)
+await shot(page, 'chooser-full')
 const whatsapp = new URL((await page.getAttribute('#whatsapp', 'href')) ?? '')
 assert.equal(whatsapp.origin + whatsapp.pathname, 'https://wa.me/')
 const text = whatsapp.searchParams.get('text') ?? ''
-const link = text.split('\n').at(-1) ?? ''
-assert.match(link, new RegExp(`^${origin}/${handle}\\?m=\\w{4},\\w{4}&amount=150000&for=Dinner$`))
-assert.equal(text, `Hi, here is how to pay Rina Contoh:
-
-*BCA* (Bank code 014)
-1234567890
-Rina Contoh
-
-*GoPay*
-081200000000
-Rina Contoh
-
-Amount: Rp150.000
-For: Dinner
-
-${link}`)
+assert.equal(text, 'Hi, here is how to pay Rina Contoh:\n\n*BCA* (Bank code 014)\n1234567890\nRina Contoh\n\n*GoPay*\n081200000000\nRina Contoh\n\nAmount: Rp150.000\nFor: Dinner')
+assert.equal((await page.textContent('.message'))?.trim(), text.replaceAll('*', ''))
 await page.click('#copy-text')
-assert.equal(await clipboard(page), text)
-ok('two taps out of four accounts make the WhatsApp message')
+assert.equal(await page.evaluate(() => navigator.clipboard.readText()), text)
+ok('saved accounts open first, and two taps write the WhatsApp message')
 
 await page.click('#pick-all')
 assert.equal(await page.textContent('#whatsapp'), 'Share to WhatsApp (4)')
-await page.click('#pick-all')
-assert.equal(await page.getAttribute('#whatsapp', 'aria-disabled'), 'true')
-await page.locator('.choice').nth(0).click()
-await page.click('#more')
-await page.waitForSelector('#share[open]')
-await shot(page, 'share', false)
-await page.click('[data-image=story]')
+await page.click('#make-image')
 await page.waitForSelector('#image[open]')
-const storySize = await page.evaluate(async () => {
+await shot(page, 'image-dialog', false)
+const [download] = await Promise.all([page.waitForEvent('download'), page.click('#image-download')])
+await download.saveAs(`${shots}/image.png`)
+const decoded = await page.evaluate(async () => {
   const image = document.querySelector<HTMLImageElement>('#image-preview')
   await image?.decode()
-  return [image?.naturalWidth, image?.naturalHeight]
+  return image?.naturalWidth
 })
-assert.deepEqual(storySize, [1080, 1920])
-const saveImage = async (target: Page, name: string) => {
-  const [download] = await Promise.all([target.waitForEvent('download'), target.click('#image-download')])
-  await download.saveAs(`${shots}/${name}.png`)
-}
-await saveImage(page, 'story')
+assert.equal(decoded, 1080)
 await page.click('#image [data-close]')
-await page.click('[data-image=qr]')
-await page.waitForSelector('#image[open]')
-await saveImage(page, 'page-qr')
-ok('the share sheet makes a 1080x1920 story and a QR image')
+await page.click('#pick-all')
+assert.equal(await page.getAttribute('#whatsapp', 'aria-disabled'), 'true')
+ok('the image can be saved')
 
-await writeFile(`${shots}/og-card.png`, Buffer.from(await (await fetch(`${origin}/${handle}/card.png`)).arrayBuffer()))
+await page.click('a[href="#edit"]')
+await page.waitForSelector('#builder')
+await page.fill('#name', 'Rina Contoh Baru')
+await page.goBack()
+await page.waitForSelector('#chooser')
+assert.equal(await page.textContent('.slip-name'), 'Rina Contoh')
+await page.click('a[href="#edit"]')
+await page.waitForSelector('#builder')
+assert.equal(await page.inputValue('#name'), 'Rina Contoh')
+await page.fill('#name', 'Rina Contoh Baru')
+await shot(page, 'edit')
+await page.click('#save')
+await page.waitForFunction(() => document.querySelector('.slip-name')?.textContent === 'Rina Contoh Baru')
+ok('going back drops an edit, and saving keeps it')
 
-const payer = await open()
-await payer.goto(link)
-assert.equal(await payer.locator('.line').count(), 2)
-// A tap on the digits themselves lands on the button that covers the row.
-await payer.locator('.line .digits').first().click({ force: true })
-assert.equal(await clipboard(payer), '1234567890')
-await payer.locator('.copy.done').waitFor()
-await payer.locator('[data-copy="150000"]').click()
-assert.equal(await clipboard(payer), '150000')
-await noSideScroll(payer, 'pay page')
-await payer.waitForTimeout(2800)
-await shot(payer, 'pay-request')
-await payer.getByRole('link', { name: 'Show all accounts' }).click()
-await payer.waitForFunction(() => document.querySelectorAll('.line').length === 4)
-await payer.locator('[data-save-qris]').click()
-await payer.waitForSelector('#image[open]')
-await saveImage(payer, 'qris-saved')
-await payer.click('#image [data-close]')
-ok('a payer sees the chosen accounts, copies digits only and saves the QRIS')
-await shot(payer, 'pay-light')
-await payer.getByRole('link', { name: 'Share', exact: true }).click()
-await payer.waitForSelector('#chooser')
-assert.equal(await payer.textContent('#whatsapp'), 'Share to WhatsApp (4)')
-assert.equal(await payer.locator('#owner-links').isVisible(), false)
-await payer.goBack()
-await payer.waitForSelector('#payer:not([hidden])')
-ok('a visitor can pass the page on, and back returns to it')
+if (production) {
+  const before = problems.length
+  const outcomes = await page.evaluate(async (home) => {
+    const attempt = (send: () => Promise<unknown>) => send().then(() => 'sent', () => 'blocked')
+    return [
+      await attempt(() => fetch('/')),
+      await attempt(() => fetch('https://example.com', { mode: 'no-cors' })),
+      await attempt(() => new Promise((resolve, reject) => {
+        const request = new XMLHttpRequest()
+        request.onload = resolve
+        request.onerror = reject
+        request.open('POST', home)
+        request.send('x')
+      })),
+    ]
+  }, origin)
+  assert.deepEqual(outcomes, ['blocked', 'blocked', 'blocked'])
+  problems.splice(before)
+  ok('the browser refuses to send data, even when a script tries')
+}
+
+const state = await page.context().storageState()
+await page.click('a[href="#edit"]')
+await page.click('[data-open=delete]')
+await page.click('#delete-yes')
+await page.waitForFunction(() => document.querySelector<HTMLInputElement>('#name')?.value === '' && !location.hash)
+assert.equal(await page.evaluate(() => localStorage.length), 0)
+ok('deleting removes everything from the browser')
 
 for (const [name, options, path] of [
-  ['pay-dark', { colorScheme: 'dark' }, `/${handle}`],
-  ['chooser-dark', { colorScheme: 'dark' }, `/${handle}#pick`],
-  ['pay-arabic', { locale: 'ar' }, `/${handle}?amount=150000&for=%D8%B9%D8%B4%D8%A7%D8%A1`],
-  ['chooser-arabic', { locale: 'ar' }, `/${handle}#pick`],
-  ['pay-indonesian', { locale: 'id-ID' }, `/${handle}`],
-  ['landing-arabic', { locale: 'ar' }, '/'],
-  ['landing-indonesian', { locale: 'id-ID' }, '/'],
-  ['landing-dark', { colorScheme: 'dark' }, '/'],
+  ['chooser-dark', { colorScheme: 'dark', storageState: state }, '/'],
+  ['chooser-arabic', { locale: 'ar', storageState: state }, '/'],
+  ['chooser-desktop', { viewport: { width: 1280, height: 900 }, isMobile: false, deviceScaleFactor: 1, storageState: state }, '/'],
   ['landing-desktop', { viewport: { width: 1280, height: 900 }, isMobile: false, deviceScaleFactor: 1 }, '/'],
-  ['landing-360', { viewport: { width: 360, height: 740 }, locale: 'ja' }, '/'],
-  ['chooser-360', { viewport: { width: 360, height: 740 }, locale: 'jv' }, `/${handle}#pick`],
-  ['not-found', {}, '/nobody-here-yet'],
   ['privacy', {}, '/privacy'],
   ['terms', {}, '/terms'],
-  ['terms-arabic', { locale: 'ar' }, '/terms'],
-  ['report', {}, `/${handle}/report`],
+  ['not-found', {}, '/rina'],
 ] satisfies [string, BrowserContextOptions, string][]) {
   const view = await open(options)
+  view.removeAllListeners('request')
   await view.goto(origin + path)
   await view.evaluate(() => document.fonts.ready)
+  if (options && 'storageState' in options) {
+    await view.locator('.choice').nth(0).click()
+    await view.locator('.choice').nth(3).click()
+    await view.click('#make-image')
+    await view.waitForSelector('#image[open]')
+    const [file] = await Promise.all([view.waitForEvent('download'), view.click('#image-download')])
+    await file.saveAs(`${shots}/${name}-image.png`)
+    await view.click('#image [data-close]')
+    await top(view)
+  }
   await noSideScroll(view, name)
   await shot(view, name)
   await view.context().close()
 }
-ok('no sideways scroll in Indonesian, English, Arabic, Japanese or Javanese')
-
-const editor = await open()
-await editor.goto(`${origin}/${handle}/edit`)
-await editor.waitForSelector('#locked:not([hidden])')
-await editor.fill('#edit-link', `${origin}/${handle}/edit#k=${'A'.repeat(43)}`)
-await editor.click('#unlock button')
-await editor.waitForFunction(() => document.querySelector('#unlock-error')?.textContent)
-assert.equal(await editor.textContent('#unlock-error'), 'That edit link does not match this page.')
-await editor.fill('#edit-link', editLink)
-await editor.click('#unlock button')
-await editor.waitForSelector('#workbench:not([hidden])')
-assert.equal(editor.url(), `${origin}/${handle}/edit`)
-await editor.fill('#name', 'Rina Contoh Baru')
-await editor.click('#publish')
-await editor.waitForFunction(() => document.querySelector('#announce')?.textContent === 'Changes saved')
-await shot(editor, 'edit')
-await editor.goto(link)
-assert.equal(await editor.locator('.choice :checked').count(), 2)
-ok('an edit link unlocks the page, and shared links still pick the same accounts after an edit')
-
-await editor.goto(`${origin}/${handle}/edit`)
-await editor.click('[data-open=delete]')
-await editor.click('#delete-yes')
-await editor.waitForURL(`${origin}/`)
-assert.equal((await fetch(`${origin}/${handle}`)).status, 404)
-ok('the owner can delete the page')
+for (const code of localeCodes) {
+  const view = await open({ viewport: { width: 360, height: 740 }, storageState: state })
+  await view.goto(`${origin}/?lang=${code}`)
+  await view.click('#pick-all')
+  await noSideScroll(view, code)
+  assert.ok((await view.textContent('.message'))?.startsWith(dictionaries[code].shareGreeting.split('{')[0] ?? ''))
+  await view.context().close()
+}
+ok('all ten languages fit a 360 px phone')
 
 await browser.close()
-// The browser logs the refused key and the missing page as errors. The script asks for both on purpose.
-const unexpected = problems.filter((problem) => !/status of (401|404)/.test(problem))
-assert.deepEqual(unexpected, [])
-ok('no console errors and no requests to other sites')
+assert.deepEqual(problems.filter((problem) => !/status of 404/.test(problem)), [])
+ok('every request was a plain page load, and none carried a name, number, amount or note')

@@ -44,6 +44,13 @@ const noSideScroll = async (page: Page, name: string) => {
   assert.ok(extra <= 0, `${name} scrolls sideways by ${extra}px`)
 }
 
+if (origin.startsWith('https:')) {
+  const plain = await fetch(origin.replace('https:', 'http:'), { redirect: 'manual' })
+  assert.equal(plain.status, 301)
+  assert.equal(plain.headers.get('location'), `${origin}/`)
+  ok('plain http moves to https')
+}
+
 const page = await open()
 await page.goto(origin)
 await page.evaluate(() => document.fonts.ready)

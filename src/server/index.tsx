@@ -3,7 +3,7 @@ import { getCookie, setCookie } from 'hono/cookie'
 import type { Child } from 'hono/jsx'
 import { dictionaries } from '../shared/i18n/index.ts'
 import { DEFAULT_LOCALE, isLocale, metaLocale, uiLocale } from '../shared/locales.ts'
-import { LANG_COOKIE } from '../shared/site.ts'
+import { LANG_COOKIE, SITE_HOST } from '../shared/site.ts'
 import { siteMeta } from './meta.ts'
 import { HomeView } from './views/home.tsx'
 import { Layout } from './views/layout.tsx'
@@ -52,6 +52,14 @@ const render = (c: Context, document: Child, status: 200 | 404 = 200) => c.html(
 const app = new Hono()
 
 app.use(securityHeaders)
+
+/** Browsers keep separate storage for http and https, so accounts saved on one would be missing on the other. */
+app.use(async (c, next) => {
+  const url = new URL(c.req.url)
+  if (url.protocol !== 'http:' || url.hostname !== SITE_HOST) return next()
+  url.protocol = 'https:'
+  return c.redirect(url.href, 301)
+})
 
 app.get('/', (c) => {
   const { t, locale, here, meta } = visit(c)

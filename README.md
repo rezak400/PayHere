@@ -67,17 +67,20 @@ npm run dev
 
 Open http://localhost:5183. The command creates a local database in `.cloudflare/` first. It needs no Cloudflare account.
 
+To try it on a phone on the same Wi-Fi, run `npm run dev -- --host` and open the Network address it prints. Anyone on that network can open it too.
+
 ```sh
 npm run typecheck
 npm test
 npm run build
 ```
 
-The end-to-end scripts need the dev server running in another terminal. The first use also needs `npx playwright install chromium`.
+The end-to-end scripts need the dev server running in another terminal. The first use also needs `npx playwright install chromium webkit`.
 
 ```sh
 npm run e2e      # HTTP contract: previews, uploads, edit keys, limits
 npm run e2e:ui   # The real interface at 390 px, with screenshots in .cloudflare/shots
+npm run e2e:devices  # The main flow on eight phone, tablet and desktop profiles, in the Safari and Chrome engines
 npm run brand    # Redraws the icons and default preview cards in public/
 ```
 

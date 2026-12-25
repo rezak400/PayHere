@@ -52,6 +52,7 @@ async function writeClipboard(text: string): Promise<boolean> {
     const host = document.querySelector('dialog[open]') ?? document.body
     host.append(area)
     area.select()
+    area.setSelectionRange(0, text.length)
     const copied = document.execCommand('copy')
     area.remove()
     return copied
@@ -66,9 +67,24 @@ export async function copy(button: HTMLElement, text: string, messages: { copied
   toast(copied ? messages.copied : messages.copyFailed)
 }
 
+/** Phones draw the keyboard over the page, so sheets need to know how much of the screen is left. */
+function trackKeyboard(): void {
+  const view = window.visualViewport
+  if (!view) return
+  const update = () => {
+    const covered = view.scale > 1.01 ? 0 : innerHeight - view.height - view.offsetTop
+    const open = covered > 100
+    document.documentElement.style.setProperty('--keyboard', open ? `${Math.round(covered)}px` : '0px')
+    document.documentElement.style.setProperty('--visible', open ? `${Math.round(view.height)}px` : '100dvh')
+  }
+  view.addEventListener('resize', update)
+  view.addEventListener('scroll', update)
+}
+
 /** Copy buttons, dialog buttons and the language menu work the same on every page. */
 export function bindPage(messages: { copied: string; copyFailed: string }): void {
   document.documentElement.classList.add('js')
+  trackKeyboard()
   document.addEventListener('click', (event) => {
     if (!(event.target instanceof Element)) return
     const { target } = event

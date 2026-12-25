@@ -36,7 +36,7 @@ const Mark: FC = () => (
 
 export const LanguageMenu: FC<{ t: Dict; locale: Locale; here: string }> = ({ t, locale, here }) => (
   <details class="lang">
-    <summary aria-label={`${t.language}: ${LOCALES[locale].name}`}><Icon name="globe" /><span>{LOCALES[locale].name}</span></summary>
+    <summary aria-label={`${t.language}: ${LOCALES[locale].name}`}><Icon name="globe" /><span class="lang-name">{LOCALES[locale].name}</span><span class="lang-code">{locale.toUpperCase()}</span></summary>
     <ul>
       {localeCodes.map((code) => (
         <li>

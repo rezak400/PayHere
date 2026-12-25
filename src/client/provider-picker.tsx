@@ -219,4 +219,6 @@ export function openPicker({ t, existing, method, holder, onSave }: PickerOption
   if (method) showForm(choiceOf(method))
   else showList()
   if (!dialog.open) dialog.showModal()
+  // On a phone this would raise the keyboard over the list.
+  if (!method && matchMedia('(hover: hover) and (pointer: fine)').matches) find('#provider-search', dialog)?.focus()
 }

@@ -2,6 +2,7 @@ import { parseHandle, type Handle, type HandleError } from './handle.ts'
 import { isLocale, type Locale } from './locales.ts'
 import {
   accountProvider, isAccountProviderId, isEwalletId, isLinkId, LINKS, normalizeLink, type AccountProviderId, type LinkId,
+  QRIS_BADGE, type BadgeLook,
 } from './providers.ts'
 import { parseQris, type QrisError } from './qris.ts'
 import { err, isRecord, ok, type Result } from './result.ts'
@@ -130,10 +131,10 @@ export function methodLabel(method: PaymentMethod): string {
 
 export const methodLabels = (methods: readonly PaymentMethod[]): string[] => [...new Set(methods.map(methodLabel))]
 
-export function methodBadge(method: PaymentMethod): { monogram: string; color: string } {
+export function methodBadge(method: PaymentMethod): BadgeLook {
   switch (method.kind) {
     case 'account': return accountProvider(method.provider)
     case 'link': return LINKS[method.provider]
-    case 'qris': return { monogram: 'QRIS', color: '#b3142b' }
+    case 'qris': return QRIS_BADGE
   }
 }

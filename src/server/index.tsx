@@ -21,7 +21,7 @@ import { image, rateLimit, securityHeaders, type App } from './http.ts'
 import { pageMeta, siteMeta, type Meta } from './meta.ts'
 import { EditView, HomeView } from './views/builder.tsx'
 import { Layout } from './views/layout.tsx'
-import { NotFoundView, PrivacyView, REPORT_REASONS, ReportView } from './views/notices.tsx'
+import { NotFoundView, PrivacyView, REPORT_REASONS, ReportView, TermsView } from './views/notices.tsx'
 import { PayView } from './views/pay.tsx'
 
 type Ctx = Context<App>
@@ -102,10 +102,21 @@ app.get('/privacy', (c) => {
   )
 })
 
+app.get('/terms', (c) => {
+  const { t, locale, here, meta } = visit(c)
+  const page: Meta = { ...siteMeta('/terms', meta), title: `${meta.t.terms} · ${meta.t.brand}` }
+  return render(
+    c,
+    <Layout t={t} locale={locale} here={here} title={`${t.terms} · ${t.brand}`} meta={page}>
+      <TermsView t={t} />
+    </Layout>,
+  )
+})
+
 app.get('/lang', (c) => {
   const to = c.req.query('to')
-  if (isLocale(to)) setCookie(c, LANG_COOKIE, to, { path: '/', maxAge: 31_536_000, sameSite: 'Lax', secure: true })
-  const { origin } = new URL(c.req.url)
+  const { origin, protocol } = new URL(c.req.url)
+  if (isLocale(to)) setCookie(c, LANG_COOKIE, to, { path: '/', maxAge: 31_536_000, sameSite: 'Lax', secure: protocol === 'https:' })
   const next = new URL(URL.canParse(c.req.query('next') ?? '/', origin) ? (c.req.query('next') ?? '/') : '/', origin)
   return c.redirect(next.origin === origin ? next.pathname + next.search : '/')
 })

@@ -229,6 +229,8 @@ for (const [name, options, path] of [
   ['chooser-360', { viewport: { width: 360, height: 740 }, locale: 'jv' }, `/${handle}#pick`],
   ['not-found', {}, '/nobody-here-yet'],
   ['privacy', {}, '/privacy'],
+  ['terms', {}, '/terms'],
+  ['terms-arabic', { locale: 'ar' }, '/terms'],
   ['report', {}, `/${handle}/report`],
 ] satisfies [string, BrowserContextOptions, string][]) {
   const view = await open(options)

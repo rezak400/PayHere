@@ -3,7 +3,7 @@ import { fill } from '../shared/i18n/fill.ts'
 import type { Dict } from '../shared/i18n/en.ts'
 import { MAX_NAME, newMethodId, parseMethod, type MethodField, type MethodId, type PaymentMethod } from '../shared/page.ts'
 import {
-  accountProvider, bankIds, BANKS, ewalletIds, EWALLETS, isAccountProviderId, isEwalletId, isLinkId, linkIds, LINKS, OTHER_BANK, type ProviderId,
+  accountProvider, bankIds, BANKS, ewalletIds, EWALLETS, isAccountProviderId, isEwalletId, isLinkId, linkIds, LINKS, OTHER_BANK, QRIS_BADGE, type BadgeLook, type ProviderId,
 } from '../shared/providers.ts'
 import { parseQris } from '../shared/qris.ts'
 import { Badge } from '../ui/badge.tsx'
@@ -14,7 +14,7 @@ import { $, find, render } from './dom.ts'
 import { errorText } from './messages.ts'
 
 type Choice = ProviderId | 'qris'
-type Option = { id: Choice; label: string; detail: string; monogram: string; color: string }
+type Option = { id: Choice; label: string; detail: string } & BadgeLook
 
 const POPULAR: readonly Choice[] = ['bca', 'mandiri', 'bri', 'gopay', 'dana', 'qris']
 
@@ -22,7 +22,7 @@ function optionGroups(t: Dict): { title: string; options: Option[] }[] {
   const banks: Option[] = bankIds.map((id) => ({ ...BANKS[id], id, detail: BANKS[id].code }))
   const wallets: Option[] = ewalletIds.map((id) => ({ ...EWALLETS[id], id, detail: '' }))
   const links: Option[] = linkIds.map((id) => ({ ...LINKS[id], id, detail: '' }))
-  const qris: Option = { id: 'qris', label: 'QRIS', detail: '', monogram: 'QRIS', color: '#b3142b' }
+  const qris: Option = { id: 'qris', label: 'QRIS', detail: '', ...QRIS_BADGE }
   const other: Option = { ...OTHER_BANK, id: 'other', label: t.otherBank, detail: '' }
   const everything = [...banks, ...wallets, ...links, qris]
   return [
@@ -52,7 +52,7 @@ const OptionList: FC<{ t: Dict; query: string }> = ({ t, query }) => {
             {options.map((option) => (
               <li>
                 <button type="button" class="option" data-provider={option.id}>
-                  <Badge monogram={option.monogram} color={option.color} /><span><bdi>{option.label}</bdi></span>
+                  <Badge {...option} /><span><bdi>{option.label}</bdi></span>
                   {option.detail && <small>{option.detail}</small>}
                 </button>
               </li>

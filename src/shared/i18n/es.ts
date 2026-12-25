@@ -158,6 +158,12 @@ export const es: Dict = {
   privacyTracking: 'No hay anuncios, rastreadores ni scripts de terceros. Una sola cookie recuerda el idioma que eliges.',
   privacyDelete: 'Elimina una página desde su enlace de edición y los datos desaparecen. Los pagos ocurren en la app de tu banco o billetera. Nunca tocamos el dinero.',
 
+  terms: 'Términos',
+  termsService: '{brand} solo muestra datos de pago. No es un banco ni un servicio de pagos, y nunca guarda ni mueve dinero.',
+  termsRules: 'Publica solo cuentas tuyas o que tengas permiso para compartir. No te hagas pasar por otra persona. Podemos eliminar las páginas que incumplan estas reglas.',
+  termsCheck: 'Antes de pagar, comprueba el nombre del titular en la app de tu banco o billetera. Una transferencia puede ser difícil de deshacer.',
+  termsLogos: 'Los nombres y logotipos de bancos, billeteras y plataformas pertenecen a sus dueños. Los mostramos solo para que reconozcas dónde pagar. Ninguna de estas empresas gestiona, patrocina ni respalda {brand}. El dueño de un logotipo puede pedir que lo retiremos a través de zatech.id.',
+
   nameRequired: 'Escribe tu nombre.',
   nameLong: 'Usa 60 caracteres o menos.',
   localeInvalid: 'Elige un idioma de la lista.',

@@ -55,3 +55,12 @@ export const PrivacyView: FC<{ t: Dict }> = ({ t }) => (
     </div>
   </section>
 )
+
+export const TermsView: FC<{ t: Dict }> = ({ t }) => (
+  <section class="slip notice">
+    <div class="slip-head"><h1>{t.terms}</h1></div>
+    <div class="fields prose">
+      {[t.termsService, t.termsRules, t.termsCheck, t.termsLogos].map((text) => <p>{fill(text, { brand: t.brand })}</p>)}
+    </div>
+  </section>
+)

@@ -96,4 +96,4 @@ Before opening the site to everyone, add [Turnstile](https://developers.cloudfla
 
 ## License
 
-The code is under the [MIT license](LICENSE). The Archivo font is under the [SIL Open Font License](public/fonts/archivo-OFL.txt). Bank and wallet names belong to their owners. This project is not affiliated with any of them.
+The code is under the [MIT license](LICENSE). The Archivo font is under the [SIL Open Font License](public/fonts/archivo-OFL.txt). Bank, wallet and platform names and logos belong to their owners, and the MIT license does not cover them. See [the logo notice](public/logos/NOTICE.md). This project is not affiliated with any of them.

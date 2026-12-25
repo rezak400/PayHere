@@ -158,6 +158,12 @@ export const jv: Dict = {
   privacyTracking: 'Ora ana iklan, pelacak, utawa skrip pihak katelu. Siji cookie ngelingi basa pilihanmu.',
   privacyDelete: 'Busak kaca saka link edit lan datane ilang. Pambayaran kelakon ing aplikasi bank utawa e-wallet. Awake dhewe ora tau nyekel dhuwit.',
 
+  terms: 'Katemtuan',
+  termsService: '{brand} mung nampilake info pambayaran. Iki dudu bank utawa layanan pambayaran, lan ora tau nyekel utawa mindhah dhuwit.',
+  termsRules: 'Terbitna mung rekening duwekmu utawa sing oleh kokbagekna. Aja ngaku dadi wong liya. Awake dhewe bisa mbusak kaca sing nglanggar aturan iki.',
+  termsCheck: 'Sadurunge mbayar, priksa jeneng sing duwe rekening ing aplikasi bank utawa e-walletmu. Transfer bisa angel dibatalake.',
+  termsLogos: 'Jeneng lan logo bank, e-wallet, lan platform iku duweke sing duwe dhewe-dhewe. Ditampilake mung supaya kowe gampang ngerti mbayar menyang endi. Ora ana perusahaan kasebut sing ngelola, nyeponsori, utawa ndhukung {brand}. Sing duwe logo bisa njaluk logone dibusak liwat zatech.id.',
+
   nameRequired: 'Isinen jenengmu.',
   nameLong: 'Paling akeh 60 karakter.',
   localeInvalid: 'Pilih basa saka dhaptar.',

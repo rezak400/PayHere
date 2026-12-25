@@ -156,6 +156,12 @@ export const en = {
   privacyTracking: 'There are no ads, no trackers and no third-party scripts. One cookie remembers the language you choose.',
   privacyDelete: 'Delete a page from its edit link and the data is gone. Payments happen in your bank or wallet app. We never touch money.',
 
+  terms: 'Terms',
+  termsService: '{brand} only shows payment details. It is not a bank or a payment service, and it never holds or moves money.',
+  termsRules: 'Publish only accounts that are yours or that you may share. Do not pretend to be someone else. We may remove pages that break these rules.',
+  termsCheck: 'Before you pay, check the account name in your own bank or wallet app. A transfer can be hard to undo.',
+  termsLogos: 'Bank, wallet and platform names and logos belong to their owners. We show them only so you can recognise where to pay. None of these companies runs, sponsors or endorses {brand}. An owner can ask us to remove a logo through zatech.id.',
+
   nameRequired: 'Enter your name.',
   nameLong: 'Use 60 characters or fewer.',
   localeInvalid: 'Choose a language from the list.',

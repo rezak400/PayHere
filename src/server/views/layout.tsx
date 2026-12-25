@@ -84,6 +84,7 @@ export const Layout: FC<LayoutProps> = ({ t, locale, title, here, meta, indexabl
       <main id="main">{children}</main>
       <footer class="foot">
         <a href="/privacy">{t.privacy}</a>
+        <a href="/terms">{t.terms}</a>
         <a href="https://zatech.id" rel="noopener">zatech.id</a>
       </footer>
       <div id="announce" class="toast" role="status" aria-live="polite" />

@@ -158,6 +158,12 @@ export const id: Dict = {
   privacyTracking: 'Tidak ada iklan, pelacak, atau skrip pihak ketiga. Satu cookie mengingat bahasa pilihanmu.',
   privacyDelete: 'Hapus halaman lewat link edit dan datanya hilang. Pembayaran terjadi di aplikasi bank atau e-wallet. Kami tidak pernah memegang uang.',
 
+  terms: 'Ketentuan',
+  termsService: '{brand} hanya menampilkan info pembayaran. Ini bukan bank atau layanan pembayaran, dan tidak pernah memegang atau memindahkan uang.',
+  termsRules: 'Terbitkan hanya rekening milikmu atau yang boleh kamu bagikan. Jangan mengaku sebagai orang lain. Kami bisa menghapus halaman yang melanggar aturan ini.',
+  termsCheck: 'Sebelum membayar, cek nama pemilik rekening di aplikasi bank atau e-wallet kamu. Transfer bisa sulit dibatalkan.',
+  termsLogos: 'Nama dan logo bank, e-wallet, dan platform adalah milik pemiliknya masing-masing. Kami menampilkannya hanya supaya kamu mudah mengenali tujuan pembayaran. Tidak satu pun dari perusahaan itu mengelola, mensponsori, atau mendukung {brand}. Pemilik logo bisa meminta penghapusan lewat zatech.id.',
+
   nameRequired: 'Isi namamu.',
   nameLong: 'Maksimal 60 karakter.',
   localeInvalid: 'Pilih bahasa dari daftar.',

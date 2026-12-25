@@ -158,6 +158,12 @@ export const su: Dict = {
   privacyTracking: 'Teu aya iklan, palacak, atawa skrip pihak katilu. Hiji cookie nginget basa pilihan anjeun.',
   privacyDelete: 'Pupus kaca tina link édit sarta datana leungit. Pangmayaran lumangsung dina aplikasi bank atawa e-wallet. Kami teu kungsi nyekel duit.',
 
+  terms: 'Katangtuan',
+  termsService: '{brand} ngan nembongkeun info pangmayaran. Ieu lain bank atawa layanan pangmayaran, sarta teu kungsi nyekel atawa mindahkeun duit.',
+  termsRules: 'Terbitkeun ngan rekening nu anjeun atawa nu meunang dibagikeun. Ulah ngaku jadi batur. Kami bisa mupus kaca nu ngarempak aturan ieu.',
+  termsCheck: 'Saméméh mayar, pariksa ngaran nu boga rekening dina aplikasi bank atawa e-wallet anjeun. Transfer bisa hésé dibolaykeun.',
+  termsLogos: 'Ngaran jeung logo bank, e-wallet, jeung platform téh milik nu bogana séwang-séwangan. Ditembongkeun ngan sangkan anjeun gampang mikawanoh tujuan pangmayaran. Euweuh pausahaan éta nu ngokolakeun, ngasponsoran, atawa ngarojong {brand}. Nu boga logo bisa ménta logona dipupus ngaliwatan zatech.id.',
+
   nameRequired: 'Eusian ngaran anjeun.',
   nameLong: 'Pangpanjangna 60 karakter.',
   localeInvalid: 'Pilih basa tina daptar.',

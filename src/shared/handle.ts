@@ -11,7 +11,7 @@ export const HANDLE_MAX = 30
 const RESERVED = new Set<string>([
   ...bankIds, ...ewalletIds, ...linkIds,
   'about', 'abuse', 'account', 'admin', 'api', 'app', 'assets', 'badge', 'bank', 'bayar', 'card', 'contact', 'create',
-  'edit', 'favicon', 'fonts', 'help', 'home', 'icons', 'index', 'lang', 'legal', 'login', 'logout', 'manifest', 'new',
+  'edit', 'favicon', 'fonts', 'help', 'home', 'icons', 'index', 'lang', 'legal', 'login', 'logo', 'logos', 'logout', 'manifest', 'new',
   'node-modules', 'official', 'pay', 'preview', 'privacy', 'public', 'qris', 'report', 'root', 'security', 'settings',
   'signup', 'src', 'static', 'status', 'support', 'system', 'terms', 'well-known', 'www', 'zatech', 'bank-indonesia', 'ojk',
 ])

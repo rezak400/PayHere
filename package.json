@@ -12,11 +12,11 @@
     "types": "cf workers types",
     "typecheck": "npm run types && tsc -p tsconfig.json && tsc -p tsconfig.client.json",
     "test": "vitest run",
-    "build": "cf build",
+    "build": "npm run typecheck && cf build",
     "e2e": "node scripts/e2e.ts",
     "e2e:ui": "node scripts/ui.ts",
     "brand": "node scripts/brand.ts",
-    "deploy": "cf deploy"
+    "deploy": "npm run typecheck && cf deploy"
   },
   "dependencies": {
     "hono": "^5.0.5",

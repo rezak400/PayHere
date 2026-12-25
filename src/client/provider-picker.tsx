@@ -2,66 +2,26 @@ import type { FC } from 'hono/jsx'
 import { fill } from '../shared/i18n/fill.ts'
 import type { Dict } from '../shared/i18n/en.ts'
 import { MAX_NAME, newMethodId, parseMethod, type MethodField, type MethodId, type PaymentMethod } from '../shared/page.ts'
-import {
-  accountProvider, bankIds, BANKS, ewalletIds, EWALLETS, isAccountProviderId, isEwalletId, isLinkId, linkIds, LINKS, OTHER_BANK, QRIS_BADGE, type BadgeLook, type ProviderId,
-} from '../shared/providers.ts'
+import { accountProvider, isAccountProviderId, isEwalletId, isLinkId, LINKS } from '../shared/providers.ts'
 import { parseQris } from '../shared/qris.ts'
-import { Badge } from '../ui/badge.tsx'
+import { cleanText } from '../shared/text.ts'
 import { Icon } from '../ui/icons.tsx'
 import { DialogHead } from '../ui/dialog.tsx'
+import { optionGroups, OptionGrid, type Choice } from '../ui/options.tsx'
 import { QrSvg } from '../ui/qr.tsx'
 import { $, find, render } from './dom.ts'
 import { errorText } from './messages.ts'
 
-type Choice = ProviderId | 'qris'
-type Option = { id: Choice; label: string; detail: string } & BadgeLook
-
-const POPULAR: readonly Choice[] = ['bca', 'mandiri', 'bri', 'gopay', 'dana', 'qris']
-
-function optionGroups(t: Dict): { title: string; options: Option[] }[] {
-  const banks: Option[] = bankIds.map((id) => ({ ...BANKS[id], id, detail: BANKS[id].code }))
-  const wallets: Option[] = ewalletIds.map((id) => ({ ...EWALLETS[id], id, detail: '' }))
-  const links: Option[] = linkIds.map((id) => ({ ...LINKS[id], id, detail: '' }))
-  const qris: Option = { id: 'qris', label: 'QRIS', detail: '', ...QRIS_BADGE }
-  const other: Option = { ...OTHER_BANK, id: 'other', label: t.otherBank, detail: '' }
-  const everything = [...banks, ...wallets, ...links, qris]
-  return [
-    { title: t.popular, options: POPULAR.flatMap((id) => everything.find((option) => option.id === id) ?? []) },
-    { title: t.banks, options: [...banks, other] },
-    { title: t.ewallets, options: wallets },
-    { title: t.links, options: links },
-  ]
-}
-
 const OptionList: FC<{ t: Dict; query: string }> = ({ t, query }) => {
-  const groups = optionGroups(t)
+  const { popular, banks, wallets, links, other } = optionGroups(t)
   const wanted = query.trim().toLowerCase()
-  const matches = groups.flatMap((group) => group.options).filter(
-    (option, i, all) =>
-      `${option.label} ${option.id} ${option.detail}`.toLowerCase().includes(wanted) && all.findIndex((other) => other.id === option.id) === i,
-  )
-  const other = groups[1]?.options.at(-1)
-  const shown = wanted ? [{ title: '', options: matches.length || !other ? matches : [other] }] : groups
-  return (
-    <>
-      {wanted && !matches.length && <p class="hint">{t.pickNone}</p>}
-      {shown.map(({ title, options }) => (
-        <>
-          {title && <h3 class="option-title">{title}</h3>}
-          <ul class="options">
-            {options.map((option) => (
-              <li>
-                <button type="button" class="option" data-provider={option.id}>
-                  <Badge {...option} /><span><bdi>{option.label}</bdi></span>
-                  {option.detail && <small>{option.detail}</small>}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </>
-      ))}
-    </>
-  )
+  if (!wanted) {
+    const groups = [[t.popular, popular], [t.banks, [...banks, other]], [t.ewallets, wallets], [t.links, links]] as const
+    return <>{groups.map(([title, options]) => <><h3 class="option-title">{title}</h3><OptionGrid options={options} /></>)}</>
+  }
+  const all = [...new Map([...popular, ...banks, other, ...wallets, ...links].map((option) => [option.id, option])).values()]
+  const matches = all.filter(({ label, id, detail }) => `${label} ${id} ${detail}`.toLowerCase().includes(wanted))
+  return matches.length ? <OptionGrid options={matches} /> : <><p class="hint">{t.pickNone}</p><OptionGrid options={[other]} /></>
 }
 
 const Input: FC<{ field: MethodField; label: string; value: string; attributes?: Record<string, string | number> }> = ({ field, label, value, attributes }) => (
@@ -75,7 +35,7 @@ const Input: FC<{ field: MethodField; label: string; value: string; attributes?:
 const labelOf = (t: Dict, choice: Choice): string =>
   choice === 'qris' ? 'QRIS' : choice === 'other' ? t.otherBank : isLinkId(choice) ? LINKS[choice].label : accountProvider(choice).label
 
-const MethodForm: FC<{ t: Dict; choice: Choice; method: PaymentMethod | undefined; holder: string }> = ({ t, choice, method, holder }) => {
+const MethodForm: FC<{ t: Dict; choice: Choice; method: PaymentMethod | undefined; holder: string; askName: boolean }> = ({ t, choice, method, holder, askName }) => {
   const account = method?.kind === 'account' ? method : undefined
   return (
     <form id="method-form" class="fields" novalidate>
@@ -86,7 +46,7 @@ const MethodForm: FC<{ t: Dict; choice: Choice; method: PaymentMethod | undefine
             field="number" label={isEwalletId(choice) ? t.phoneNumber : t.accountNumber} value={account?.number ?? ''}
             attributes={{ inputmode: 'numeric', dir: 'ltr', class: 'big', placeholder: isEwalletId(choice) ? '08...' : '' }}
           />
-          <Input field="holder" label={t.holder} value={account?.holder ?? holder} attributes={{ maxlength: MAX_NAME, autocapitalize: 'words' }} />
+          <Input field="holder" label={t.holder} value={account?.holder ?? holder} attributes={{ maxlength: MAX_NAME, autocomplete: 'name', autocapitalize: 'words' }} />
         </>
       )}
       {isLinkId(choice) && (
@@ -95,6 +55,7 @@ const MethodForm: FC<{ t: Dict; choice: Choice; method: PaymentMethod | undefine
           attributes={{ inputmode: 'url', dir: 'ltr', placeholder: LINKS[choice].example, autocapitalize: 'none', spellcheck: 'false' }}
         />
       )}
+      {isLinkId(choice) && askName && <Input field="holder" label={t.nameLabel} value="" attributes={{ maxlength: MAX_NAME, autocomplete: 'name' }} />}
       {choice === 'qris' && (
         <div class="field">
           <label class="drop" for="method-payload">
@@ -105,7 +66,8 @@ const MethodForm: FC<{ t: Dict; choice: Choice; method: PaymentMethod | undefine
           <div id="qris-found" />
         </div>
       )}
-      <button class="button wide large" id="method-save">{method ? t.save : t.addToSlip}</button>
+      <button class="button wide large" id="method-save">{t.save}</button>
+      <p class="hint center">{t.onlyHere}</p>
     </form>
   )
 }
@@ -117,12 +79,16 @@ export type PickerOptions = {
   existing: readonly PaymentMethod[]
   /** The method to change. Leave it out to add one. */
   method?: PaymentMethod
+  /** Skips the list and opens the form for this provider. */
+  choice?: Choice
   /** Prefills the account name with the last one used. */
   holder: string
-  onSave: (method: PaymentMethod) => void
+  /** True for the very first account, which also names the person. Payment links carry no name, so their form asks. */
+  askName?: boolean
+  onSave: (method: PaymentMethod, name: string) => void
 }
 
-export function openPicker({ t, existing, method, holder, onSave }: PickerOptions): void {
+export function openPicker({ t, existing, method, choice: start, holder, askName = false, onSave }: PickerOptions): void {
   const dialog = $('#picker', HTMLDialogElement)
   let payload = method?.kind === 'qris' ? method.payload : ''
 
@@ -155,6 +121,12 @@ export function openPicker({ t, existing, method, holder, onSave }: PickerOption
     find(`#method-${field}`)?.setAttribute('aria-invalid', String(!!text))
   }
 
+  const nameOf = (saved: PaymentMethod, typed: string): string => {
+    if (saved.kind === 'account') return saved.holder
+    const qris = saved.kind === 'qris' ? parseQris(saved.payload) : undefined
+    return qris?.ok ? qris.value.merchant : cleanText(typed, MAX_NAME)
+  }
+
   const showQris = (): void => {
     const qris = parseQris(payload)
     if (!qris.ok) return
@@ -179,7 +151,7 @@ export function openPicker({ t, existing, method, holder, onSave }: PickerOption
     render(dialog, (
       <>
         <DialogHead t={t} id="picker-title" title={labelOf(t, choice)} />
-        <MethodForm t={t} choice={choice} method={method} holder={holder} />
+        <MethodForm t={t} choice={choice} method={method} holder={holder} askName={askName} />
         {!method && <button type="button" class="text-button" id="picker-back">{t.back}</button>}
       </>
     ))
@@ -204,21 +176,26 @@ export function openPicker({ t, existing, method, holder, onSave }: PickerOption
         : { id, kind: 'account', provider: choice, number: value('number'), holder: value('holder'), customName: value('customName') },
       )
       for (const field of ['customName', 'number', 'holder', 'url', 'payload'] as const) setError(field, '')
-      if (parsed.ok) {
+      const name = parsed.ok ? nameOf(parsed.value, value('holder')) : ''
+      const nameMissing = askName && isLinkId(choice) && !value('holder').trim()
+      if (parsed.ok && !nameMissing) {
         dialog.close()
-        onSave(parsed.value)
+        onSave(parsed.value, name)
         return
       }
-      for (const { field, code } of parsed.error) {
+      if (nameMissing) setError('holder', t.nameRequired)
+      for (const { field, code } of parsed.ok ? [] : parsed.error) {
         setError(field, choice === 'qris' && !payload ? t.qrisPick : errorText(t, code, choice))
       }
       find('[aria-invalid=true]', form)?.focus()
     })
   }
 
-  if (method) showForm(choiceOf(method))
+  const direct = method ? choiceOf(method) : start
+  if (direct) showForm(direct)
   else showList()
   if (!dialog.open) dialog.showModal()
+  if (direct) find('input:not([type=file])', dialog)?.focus()
   // On a phone this would raise the keyboard over the list.
-  if (!method && matchMedia('(hover: hover) and (pointer: fine)').matches) find('#provider-search', dialog)?.focus()
+  else if (matchMedia('(hover: hover) and (pointer: fine)').matches) find('#provider-search', dialog)?.focus()
 }

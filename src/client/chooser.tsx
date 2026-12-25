@@ -2,7 +2,7 @@ import type { FC } from 'hono/jsx'
 import { fill } from '../shared/i18n/fill.ts'
 import type { Dict } from '../shared/i18n/en.ts'
 import type { Locale } from '../shared/locales.ts'
-import { isMethodId, methodBadge, methodLabel, type MethodId, type Page, type PaymentMethod } from '../shared/page.ts'
+import { isMethodId, MAX_METHODS, methodBadge, methodLabel, type MethodId, type Page, type PaymentMethod } from '../shared/page.ts'
 import { parseQris } from '../shared/qris.ts'
 import { MAX_NOTE, shareText, whatsappUrl, type PayRequest } from '../shared/share.ts'
 import { cleanText, groupDigits, groupThousands } from '../shared/text.ts'
@@ -22,6 +22,9 @@ export function methodSummary(method: PaymentMethod): { number: string; holder: 
   }
 }
 
+/** What is ticked and typed. It outlives a redraw, so adding an account keeps it. */
+export type Selection = { picked: Set<MethodId>; amount: number; note: string }
+
 const Choice: FC<{ method: PaymentMethod; checked: boolean }> = ({ method, checked }) => {
   const { number, holder } = methodSummary(method)
   return (
@@ -40,28 +43,35 @@ const Choice: FC<{ method: PaymentMethod; checked: boolean }> = ({ method, check
 }
 
 /** Tap accounts, then send. Everything else on the screen stays quieter than that. */
-const Chooser: FC<{ t: Dict; page: Page; picked: ReadonlySet<string> }> = ({ t, page, picked }) => (
+const Chooser: FC<{ t: Dict; page: Page; selection: Selection }> = ({ t, page, selection: { picked, amount, note } }) => (
   <>
     <form class="slip form chooser" id="chooser" novalidate>
       <header class="slip-head">
         <h1 class={page.name.length > 18 ? 'slip-name long' : 'slip-name'}><bdi>{page.name}</bdi></h1>
+        <a class="icon-button" href="#edit" aria-label={t.editAccounts}><Icon name="edit" /></a>
       </header>
       <div class="chooser-bar">
         <p id="picked-count" role="status">{t.pickHint}</p>
         {page.methods.length > 1 && <button type="button" class="text-button" id="pick-all">{t.selectAll}</button>}
       </div>
       <ul class="choices">{page.methods.map((method) => <Choice method={method} checked={picked.has(method.id)} />)}</ul>
+      {page.methods.length < MAX_METHODS && (
+        <button type="button" class="add-row" id="add-account">
+          <span class="add-mark"><Icon name="plus" /></span>
+          <span class="choice-text"><b>{t.addAnother}</b>{page.methods.length === 1 && <span class="hint">{t.addMoreHint}</span>}</span>
+        </button>
+      )}
       <div class="fields request-fields">
         <div class="field">
           <label for="amount">{t.amount} <span class="optional">({t.optional})</span></label>
           <div class="prefixed" dir="ltr">
             <span aria-hidden="true">Rp</span>
-            <input id="amount" inputmode="numeric" autocomplete="off" placeholder="50.000" />
+            <input id="amount" inputmode="numeric" autocomplete="off" placeholder="50.000" value={amount ? groupThousands(String(amount)) : ''} />
           </div>
         </div>
         <div class="field">
           <label for="note">{t.requestFor} <span class="optional">({t.optional})</span></label>
-          <input id="note" maxlength={MAX_NOTE} autocomplete="off" />
+          <input id="note" maxlength={MAX_NOTE} autocomplete="off" value={note} />
           <div class="chips">
             {[t.occasionMeal, t.occasionTrip, t.occasionGift, t.occasionRent].map((text) => <button type="button" class="chip" data-occasion={text}>{text}</button>)}
           </div>
@@ -72,7 +82,6 @@ const Chooser: FC<{ t: Dict; page: Page; picked: ReadonlySet<string> }> = ({ t, 
       <h2 class="preview-title" id="message-title">{t.preview}</h2>
       <div class="chat" id="message" />
     </section>
-    <p class="publish links"><a href="#edit">{t.editAccounts}</a></p>
     <div class="share-bar">
       <a class="button large" id="whatsapp" target="_blank" rel="noopener noreferrer">{fill(t.shareWhatsapp, { count: '0' })}</a>
       <button type="button" class="button quiet large" id="copy-text" aria-label={t.copy}>
@@ -86,6 +95,13 @@ const Chooser: FC<{ t: Dict; page: Page; picked: ReadonlySet<string> }> = ({ t, 
 
 let objectUrl = ''
 let currentImage: File | undefined
+/** Draws the open image again, after the theme changed. */
+let redraw: (() => Promise<void>) | undefined
+let drawing = 0
+
+export async function refreshImage(): Promise<void> {
+  if ($('#image', HTMLDialogElement).open) await redraw?.()
+}
 
 export function bindImageDialog(): void {
   $('#image-share', HTMLElement).addEventListener('click', () => {
@@ -101,12 +117,16 @@ function showImage(png: Blob, alt: string): void {
   Object.assign($('#image-preview', HTMLImageElement), { src: objectUrl, alt })
   $('#image-download', HTMLAnchorElement).href = objectUrl
   $('#image-share', HTMLElement).hidden = !navigator.canShare?.({ files: [currentImage] })
-  $('#image', HTMLDialogElement).showModal()
+  const dialog = $('#image', HTMLDialogElement)
+  if (!dialog.open) dialog.showModal()
 }
 
-export function showChooser(root: Element, { t, locale, page }: { t: Dict; locale: Locale; page: Page }): void {
-  const picked = new Set<MethodId>(page.methods.length === 1 ? [page.methods[0].id] : [])
-  const ask: { amount: number; note: string } = { amount: 0, note: '' }
+type ChooserOptions = { t: Dict; locale: Locale; page: Page; selection: Selection; onAdd: () => void }
+
+export function showChooser(root: Element, { t, locale, page, selection: ask, onAdd }: ChooserOptions): void {
+  const { picked } = ask
+  for (const id of picked) if (!page.methods.some((method) => method.id === id)) picked.delete(id)
+  if (page.methods.length === 1) picked.add(page.methods[0].id)
 
   const chosen = (): Page | undefined => {
     const [first, ...rest] = page.methods.filter((method) => picked.has(method.id))
@@ -114,7 +134,7 @@ export function showChooser(root: Element, { t, locale, page }: { t: Dict; local
   }
   const request = (): PayRequest => ({ ...(ask.amount > 0 && { amount: ask.amount }), ...(ask.note && { note: ask.note }) })
 
-  render(root, <Chooser t={t} page={page} picked={picked} />)
+  render(root, <Chooser t={t} page={page} selection={ask} />)
   const form = $('#chooser', HTMLFormElement)
   const whatsapp = $('#whatsapp', HTMLAnchorElement)
   const amount = $('#amount', HTMLInputElement)
@@ -138,6 +158,7 @@ export function showChooser(root: Element, { t, locale, page }: { t: Dict; local
   }
 
   form.addEventListener('submit', (event) => event.preventDefault())
+  find('#add-account')?.addEventListener('click', onAdd)
   form.addEventListener('change', ({ target }) => {
     if (!(target instanceof HTMLInputElement) || target.name !== 'm' || !isMethodId(target.value)) return
     if (target.checked) picked.add(target.value)
@@ -174,7 +195,13 @@ export function showChooser(root: Element, { t, locale, page }: { t: Dict; local
     const selection = chosen()
     if (!selection) return
     const { drawSlip } = await import('./draw.ts')
-    showImage(await drawSlip({ t, locale, page: selection, request: request() }), fill(t.shareGreeting, { name: page.name }))
+    redraw = async () => {
+      const turn = ++drawing
+      const png = await drawSlip({ t, locale, page: selection, request: request() })
+      // Quick theme changes overlap, and only the last one counts.
+      if (turn === drawing) showImage(png, fill(t.shareGreeting, { name: page.name }))
+    }
+    await redraw()
   })
   refresh()
 }

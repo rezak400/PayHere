@@ -1,36 +1,28 @@
 import type { FC } from 'hono/jsx'
 import type { Dict } from '../shared/i18n/en.ts'
-import { MAX_NAME, methodBadge, methodLabel, parseMethod, parsePage, type Page, type PageIssue, type PaymentMethod } from '../shared/page.ts'
+import { methodBadge, methodLabel, parsePage, type Page, type PageIssue, type PaymentMethod } from '../shared/page.ts'
+import { isAccountProviderId, isLinkId } from '../shared/providers.ts'
 import { shareText } from '../shared/share.ts'
-import { cleanText } from '../shared/text.ts'
 import { Badge } from '../ui/badge.tsx'
 import type { Boot } from '../ui/boot.ts'
-import { examplePage } from '../ui/example.ts'
 import { Icon } from '../ui/icons.tsx'
 import { Message } from '../ui/message.tsx'
-import { bindImageDialog, methodSummary, showChooser } from './chooser.tsx'
+import type { Choice } from '../ui/options.tsx'
+import { bindImageDialog, methodSummary, refreshImage, showChooser, type Selection } from './chooser.tsx'
 import { $, bindPage, find, readBoot, render, toast } from './dom.ts'
 import { errorText } from './messages.ts'
 import { openPicker } from './provider-picker.tsx'
-import { forgetEverything, readDraft, saveDraft, savedPage, savePage } from './store.ts'
+import { forgetAccounts, savedPage, savePage } from './store.ts'
+import { bindThemes } from './theme.ts'
 
 type Draft = { name: string; methods: PaymentMethod[] }
 
 const { t, locale } = readBoot<Boot>()
 /** The saved accounts. Kept here too, so the app still works for one visit when the browser refuses to store them. */
 let saved: Page | undefined = savedPage()
+/** The copy the edit screen works on until it is saved. */
 let draft: Draft = { name: '', methods: [] }
-
-function storedDraft(): Draft {
-  const { name, methods } = readDraft()
-  return {
-    name: cleanText(name, MAX_NAME),
-    methods: (Array.isArray(methods) ? methods : []).flatMap((item: unknown) => {
-      const method = parseMethod(item)
-      return method.ok ? [method.value] : []
-    }),
-  }
-}
+const selection: Selection = { picked: new Set(), amount: 0, note: '' }
 
 const MethodRow: FC<{ t: Dict; method: PaymentMethod; index: number; total: number }> = ({ t, method, index, total }) => {
   const label = methodLabel(method)
@@ -55,15 +47,8 @@ function renderDraft(): void {
   render($('#methods', HTMLElement), <>{methods.map((method, index) => <MethodRow t={t} method={method} index={index} total={methods.length} />)}</>)
   $('#methods-empty', HTMLElement).hidden = methods.length > 0
   const [first, ...rest] = methods
-  const page = first ? { name: name.trim() || first.kind === 'account' && first.holder || examplePage.name, methods: [first, ...rest] } satisfies Page : examplePage
-  render($('#preview', HTMLElement), <Message text={shareText(t, page, {})} />)
-  $('#preview-title', HTMLElement).textContent = first ? t.preview : t.example
-}
-
-function changed(): void {
-  // Edits to saved accounts wait for the save button. A first draft survives a reload.
-  if (!saved) saveDraft(draft)
-  renderDraft()
+  $('#preview-section', HTMLElement).hidden = !first
+  if (first) render($('#preview', HTMLElement), <Message text={shareText(t, { name: name.trim(), methods: [first, ...rest] }, {})} />)
 }
 
 function setError(field: 'name' | 'methods', text: string): void {
@@ -90,12 +75,45 @@ function submit(): void {
   clearErrors()
   const page = parsePage(draft)
   if (!page.ok) return showIssues(page.error)
-  saved = page.value
-  const stored = savePage(saved)
-  saveDraft(null)
-  if (location.hash) location.hash = ''
-  else showScreen()
-  toast(stored ? t.saved : t.notSaved)
+  keep(page.value)
+  location.hash = ''
+}
+
+function keep(page: Page): void {
+  saved = page
+  toast(savePage(page) ? t.saved : t.notSaved)
+}
+
+const lastHolder = ({ name, methods }: Draft): string => methods.findLast((method) => method.kind === 'account')?.holder ?? name
+
+/** Saves each account at once. The first one also gives the page its name, so nobody types it twice. */
+function addAccount(choice?: Choice): void {
+  openPicker({
+    t,
+    ...(choice && { choice }),
+    existing: saved?.methods ?? [],
+    holder: saved ? lastHolder(saved) : '',
+    askName: !saved,
+    onSave: (method, name) => {
+      const page = parsePage({ name: saved?.name ?? name, methods: [...(saved?.methods ?? []), method] })
+      if (!page.ok) return toast(t.methodInvalid)
+      const first = !saved
+      keep(page.value)
+      selection.picked.add(method.id)
+      showScreen()
+      if (first) scrollTo({ top: 0, behavior: 'instant' })
+      find(`#chooser input[value="${method.id}"]`)?.focus({ preventScroll: first })
+    },
+  })
+}
+
+function bindStart(): void {
+  $('#start-screen', HTMLElement).addEventListener('click', ({ target }) => {
+    if (!(target instanceof Element)) return
+    const choice = target.closest<HTMLElement>('[data-provider]')?.dataset.provider
+    if (choice === 'qris' || isAccountProviderId(choice) || isLinkId(choice)) addAccount(choice)
+    else if (target.closest('#start-more')) addAccount()
+  })
 }
 
 function bindForm(): void {
@@ -103,7 +121,7 @@ function bindForm(): void {
   name.addEventListener('input', () => {
     draft.name = name.value
     setError('name', '')
-    changed()
+    renderDraft()
   })
   $('#builder', HTMLFormElement).addEventListener('submit', (event) => {
     event.preventDefault()
@@ -111,17 +129,16 @@ function bindForm(): void {
   })
   $('#cancel-edit', HTMLElement).addEventListener('click', () => { location.hash = '' })
   $('#delete-yes', HTMLElement).addEventListener('click', () => {
-    forgetEverything()
+    forgetAccounts()
     location.replace('/')
   })
 
-  const lastHolder = (): string => draft.methods.findLast((method) => method.kind === 'account')?.holder ?? draft.name
   const update = (): void => {
     setError('methods', '')
-    changed()
+    renderDraft()
   }
   $('#add-method', HTMLElement).addEventListener('click', () => {
-    openPicker({ t, existing: draft.methods, holder: lastHolder(), onSave: (method) => { draft.methods.push(method); update() } })
+    openPicker({ t, existing: draft.methods, holder: lastHolder(draft), onSave: (method) => { draft.methods.push(method); update() } })
   })
   $('#methods', HTMLElement).addEventListener('click', ({ target }) => {
     const button = target instanceof Element ? target.closest<HTMLElement>('[data-action]') : null
@@ -131,7 +148,7 @@ function bindForm(): void {
     if (!button || !method) return
     const { action } = button.dataset
     if (action === 'edit') {
-      openPicker({ t, existing: draft.methods, method, holder: lastHolder(), onSave: (changedMethod) => { draft.methods[index] = changedMethod; update() } })
+      openPicker({ t, existing: draft.methods, method, holder: lastHolder(draft), onSave: (changedMethod) => { draft.methods[index] = changedMethod; update() } })
       return
     }
     draft.methods.splice(index, 1)
@@ -146,25 +163,26 @@ function bindForm(): void {
 
 /** The hash holds the screen, so the back button of a phone leaves the form. */
 function showScreen(): void {
-  const choosing = saved !== undefined && location.hash !== '#edit'
-  const chooser = $('#chooser-screen', HTMLElement)
-  $('#form-screen', HTMLElement).hidden = choosing
-  chooser.hidden = !choosing
-  document.body.classList.toggle('choosing', choosing)
-  if (choosing) return showChooser(chooser, { t, locale, page: saved as Page })
+  const screen = !saved ? 'start' : location.hash === '#edit' ? 'form' : 'chooser'
+  for (const name of ['start', 'form', 'chooser']) $(`#${name}-screen`, HTMLElement).hidden = name !== screen
+  document.body.classList.toggle('choosing', screen === 'chooser')
+  document.documentElement.classList.remove('returning')
 
+  const chooser = $('#chooser-screen', HTMLElement)
+  if (saved && screen === 'chooser') return showChooser(chooser, { t, locale, page: saved, selection, onAdd: () => addAccount() })
   chooser.replaceChildren()
-  draft = saved ? { name: saved.name, methods: [...saved.methods] } : storedDraft()
+  if (!saved) return
+
+  draft = { name: saved.name, methods: [...saved.methods] }
   clearErrors()
   $('#name', HTMLInputElement).value = draft.name
-  $('#hero', HTMLElement).hidden = saved !== undefined
-  $('#edit-more', HTMLElement).hidden = saved === undefined
-  $('#form-title', HTMLElement).textContent = saved ? t.editAccounts : t.buildTitle
   renderDraft()
 }
 
 bindPage()
+bindThemes(() => void refreshImage())
 bindImageDialog()
+bindStart()
 bindForm()
 showScreen()
 addEventListener('hashchange', () => {

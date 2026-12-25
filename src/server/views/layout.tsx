@@ -2,7 +2,6 @@ import type { Child, FC } from 'hono/jsx'
 import { raw } from 'hono/html'
 import type { Dict } from '../../shared/i18n/en.ts'
 import { LOCALES, localeCodes, type Locale } from '../../shared/locales.ts'
-import { DESK_DARK, DESK_LIGHT } from '../../shared/site.ts'
 import type { Boot } from '../../ui/boot.ts'
 import { Icon } from '../../ui/icons.tsx'
 import { metaTags, type Meta } from '../meta.ts'
@@ -62,8 +61,7 @@ export const Layout: FC<LayoutProps> = ({ t, locale, title, here, meta, indexabl
           {localeCodes.map((code) => <link rel="alternate" hreflang={code} href={new URL(`/?lang=${code}`, meta.url).href} />)}
         </>
       )}
-      <meta name="theme-color" content={DESK_LIGHT} media="(prefers-color-scheme: light)" />
-      <meta name="theme-color" content={DESK_DARK} media="(prefers-color-scheme: dark)" />
+      <meta name="theme-color" content="#f8d3d7" />
       <meta name="format-detection" content="telephone=no" />
       <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
       <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
@@ -71,13 +69,18 @@ export const Layout: FC<LayoutProps> = ({ t, locale, title, here, meta, indexabl
       <link rel="manifest" href="/manifest.webmanifest" />
       <link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin="" />
       <link rel="stylesheet" href={styles} />
+      {/* After the styles, because it reads a color from them. */}
+      <script src="/early.js" />
       {boot && <script type="module" src={script} />}
     </head>
     <body>
       <a class="skip" href="#main">{t.skip}</a>
       <header class="bar">
         <a class="brand" href="/"><Mark />{t.brand}</a>
-        <LanguageMenu t={t} locale={locale} here={here} />
+        <div class="bar-tools">
+          {boot && <button type="button" class="icon-button" data-open="theme" aria-label={t.theme}><Icon name="palette" /></button>}
+          <LanguageMenu t={t} locale={locale} here={here} />
+        </div>
       </header>
       <main id="main">{children}</main>
       <footer class="foot">

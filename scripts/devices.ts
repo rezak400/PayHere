@@ -32,7 +32,7 @@ const layoutFaults = (page: Page, touch: boolean): Promise<string[]> => page.eva
   }
   const sideways = document.documentElement.scrollWidth - document.documentElement.clientWidth
   if (sideways > 0) faults.push(`page scrolls sideways by ${sideways}px`)
-  for (const element of root.querySelectorAll<HTMLElement>('button, a[href], input, select, summary, h1, h2, label.choice, label.drop')) {
+  for (const element of root.querySelectorAll<HTMLElement>('button, a[href], input, select, summary, h1, h2, label.choice, label.drop, label.theme')) {
     const box = element.getBoundingClientRect()
     if (!box.width || !element.checkVisibility({ opacityProperty: true }) || element.closest('.skip, .visually-hidden')) continue
     if (box.left < -1 || box.right > innerWidth + 1) faults.push(`${name(element)} is cut off at the side`)
@@ -40,7 +40,7 @@ const layoutFaults = (page: Page, touch: boolean): Promise<string[]> => page.eva
     if (!isTouch) continue
     // iOS zooms the page when a focused field has text under 16px.
     if (element.matches('input:not([type=checkbox], [type=radio], [type=file]), select') && parseFloat(getComputedStyle(element).fontSize) < 16) faults.push(`${name(element)} makes iOS zoom in`)
-    if (element.matches('button, a[href], select, summary') && !element.closest('p') && (box.height < 40 || box.width < 36)) faults.push(`${name(element)} is only ${Math.round(box.width)}x${Math.round(box.height)}`)
+    if (element.matches('button, a[href], select, summary, label.theme') && !element.closest('p') && (box.height < 40 || box.width < 36)) faults.push(`${name(element)} is only ${Math.round(box.width)}x${Math.round(box.height)}`)
   }
   return faults
 }, touch)
@@ -81,12 +81,13 @@ async function run(device: string): Promise<void> {
     await page.goto(origin)
     await page.evaluate(() => document.fonts.ready)
     await check('landing')
-    await page.fill('#name', 'Rina Contoh')
     for (const [provider, number] of [['bca', '1234567890'], ['gopay', '081200000000'], ['mandiri', '1230000000001']]) {
-      await press('#add-method')
-      if (provider === 'bca') await check('picker')
-      await press(`.option[data-provider=${provider}]`)
+      const first = provider === 'bca'
+      if (!first) await press('#add-account')
+      if (provider === 'gopay') await check('picker')
+      await press(`${first ? '#start-screen' : '#picker'} .option[data-provider=${provider}]`)
       await page.fill('#method-number', number ?? '')
+      if (first) await page.fill('#method-holder', 'Rina Contoh')
       if (provider === 'bca' && touch) {
         await toggleKeyboard()
         await check('keyboard')
@@ -101,14 +102,12 @@ async function run(device: string): Promise<void> {
         await toggleKeyboard()
       }
       await press('#method-save')
+      await page.waitForSelector('#chooser')
+      if (first) await check('first-ready')
     }
-    assert.equal(await page.locator('.method-row').count(), 3)
-    await check('builder')
-    await press('#save')
-    await page.waitForSelector('#chooser')
-
-    await press('.choice:has(input)')
-    await page.locator('.choice').nth(1)[touch ? 'tap' : 'click']()
+    assert.equal(await page.locator('.choice').count(), 3)
+    assert.equal(await page.locator('.choice :checked').count(), 3)
+    await page.locator('.choice').nth(2)[touch ? 'tap' : 'click']()
     await page.fill('#amount', '150000')
     await page.fill('#note', 'Makan malam')
     await check('chooser')
@@ -116,7 +115,7 @@ async function run(device: string): Promise<void> {
     await page.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }))
     const hidden = await page.evaluate(() => {
       const bar = document.querySelector('.share-bar')?.getBoundingClientRect().top ?? 0
-      return [...document.querySelectorAll('.foot a, .chip, .links a, .message')].filter((element) => element.getBoundingClientRect().bottom > bar + 1).length
+      return [...document.querySelectorAll('.foot a, .chip, .message')].filter((element) => element.getBoundingClientRect().bottom > bar + 1).length
     })
     if (hidden) problems.push(`chooser: ${hidden} parts stay behind the share bar`)
     await page.screenshot({ path: `${shots}/${device}-chooser-end.png` })
@@ -137,6 +136,9 @@ async function run(device: string): Promise<void> {
     await page.waitForSelector('#image[open]')
     await page.evaluate(() => document.querySelector<HTMLImageElement>('#image-preview')?.decode())
     await check('image')
+    await press('#image .theme[data-theme=blue]')
+    assert.equal(await page.getAttribute('html', 'data-theme'), 'blue')
+    await check('image-blue')
     await press('#image [data-close]')
 
     await page.reload()
@@ -144,6 +146,8 @@ async function run(device: string): Promise<void> {
     await press('a[href="#edit"]')
     await page.waitForSelector('#builder')
     await check('edit')
+    await press('[data-open=theme]')
+    await check('themes')
   } catch (error) {
     problems.push(error instanceof Error ? error.message : String(error))
   } finally {

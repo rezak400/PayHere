@@ -1,8 +1,8 @@
 import { parsePage, type Page } from '../shared/page.ts'
-import { isRecord } from '../shared/result.ts'
+import type { ThemeId } from '../shared/themes.ts'
 
 const ACCOUNTS = 'pay:accounts'
-const DRAFT = 'pay:draft'
+const THEME = 'pay:theme'
 
 function read(name: string): unknown {
   try {
@@ -33,13 +33,6 @@ export function savePage(page: Page): boolean {
   return write(ACCOUNTS, page)
 }
 
-export function forgetEverything(): void {
-  write(ACCOUNTS, null)
-  write(DRAFT, null)
-}
+export const forgetAccounts = (): boolean => write(ACCOUNTS, null)
 
-export const readDraft = (): Record<string, unknown> => {
-  const draft = read(DRAFT)
-  return isRecord(draft) ? draft : {}
-}
-export const saveDraft = (draft: object | null): boolean => write(DRAFT, draft)
+export const saveTheme = (id: ThemeId): boolean => write(THEME, id)

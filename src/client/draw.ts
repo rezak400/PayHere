@@ -8,14 +8,13 @@ import type { PayRequest } from '../shared/share.ts'
 import { SITE_HOST } from '../shared/site.ts'
 import { fill } from '../shared/i18n/fill.ts'
 import { formatRupiah, groupDigits } from '../shared/text.ts'
+import { palette } from './theme.ts'
 
 const CARD_WIDTH = 1200
 const CARD_HEIGHT = 630
 
-const INK = '#2536d9'
-const DESK = '#f8d3d7'
-const PAPER = '#ffffff'
-const TEXT = '#14183a'
+/** Text on the colored parts, and the card under logos and QR codes. Both stay white in every theme. */
+const WHITE = '#ffffff'
 const FONT = 'Archivo, "Noto Sans", "Noto Sans Arabic", system-ui, sans-serif'
 
 type Ctx = CanvasRenderingContext2D
@@ -92,16 +91,36 @@ function fitLines(ctx: Ctx, text: string, { width, sizes, maxLines, height = Inf
   return { size, lines: lines.map((line, i) => (i === maxLines - 1 ? `${line.slice(0, -1)}...` : line)) }
 }
 
-function badge(ctx: Ctx, method: PaymentMethod, area: Box): void {
+function initials(ctx: Ctx, method: PaymentMethod, area: Box): void {
   const { monogram, color } = methodBadge(method)
   box(ctx, area, area.h * 0.16, color)
   ctx.save()
-  ctx.fillStyle = PAPER
+  ctx.fillStyle = WHITE
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.font = font(area.h * ([0, 0.6, 0.52, 0.43, 0.34][monogram.length] ?? 0.34))
   ctx.fillText(monogram, area.x + area.w / 2, area.y + area.h * 0.54)
   ctx.restore()
+}
+
+async function loadLogo(name: string): Promise<HTMLImageElement | undefined> {
+  const image = new Image()
+  image.src = `/logos/${name}.svg`
+  return image.decode().then(() => image, () => undefined)
+}
+
+/** The logo on a white card, or the initials when there is no logo to show. */
+async function badge(ctx: Ctx, method: PaymentMethod, area: Box, border: string): Promise<void> {
+  const { logo } = methodBadge(method)
+  const image = logo ? await loadLogo(logo) : undefined
+  if (!image) return initials(ctx, method, area)
+  box(ctx, area, area.h * 0.16, WHITE)
+  ctx.strokeStyle = border
+  ctx.lineWidth = 2
+  ctx.stroke()
+  const scale = Math.min((area.w * 0.84) / image.naturalWidth, (area.h * 0.76) / image.naturalHeight)
+  const [w, h] = [image.naturalWidth * scale, image.naturalHeight * scale]
+  ctx.drawImage(image, area.x + (area.w - w) / 2, area.y + (area.h - h) / 2, w, h)
 }
 
 function qr(ctx: Ctx, text: string, x: number, y: number, side: number): void {
@@ -117,10 +136,10 @@ function qr(ctx: Ctx, text: string, x: number, y: number, side: number): void {
   }
 }
 
-function perforation(ctx: Ctx, from: [number, number], to: [number, number]): void {
+function perforation(ctx: Ctx, color: string, from: [number, number], to: [number, number]): void {
   ctx.save()
-  ctx.strokeStyle = DESK
-  ctx.fillStyle = DESK
+  ctx.strokeStyle = color
+  ctx.fillStyle = color
   ctx.lineWidth = 6
   ctx.lineCap = 'round'
   ctx.setLineDash([1, 18])
@@ -149,22 +168,23 @@ export type CardInput = {
   methods: readonly PaymentMethod[]
 }
 
-/** The 1200x630 link preview that `npm run brand` saves in public/og. */
+/** The 1200x630 link preview that `npm run brand` saves in public/og. It shows initials, so no company seems to endorse the app. */
 export async function drawCard({ text, locale, title, label, methods }: CardInput): Promise<Blob> {
   const ctx = await canvas(CARD_WIDTH, CARD_HEIGHT, locale)
+  const color = palette()
   const rtl = LOCALES[locale].dir === 'rtl'
   const mirror = (x: number, w = 0): number => (rtl ? CARD_WIDTH - x - w : x)
   const slip = { x: 44, y: 44, w: 1112, h: 542 }
   const stub = 720
 
-  ctx.fillStyle = DESK
+  ctx.fillStyle = color.desk
   ctx.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT)
-  box(ctx, slip, 18, PAPER)
+  box(ctx, slip, 18, color.paper)
   const head = { x: mirror(slip.x, stub), y: slip.y, w: stub, h: slip.h }
-  box(ctx, head, rtl ? [0, 18, 18, 0] : [18, 0, 0, 18], INK)
+  box(ctx, head, rtl ? [0, 18, 18, 0] : [18, 0, 0, 18], color.accent)
   waves(ctx, head)
   const tear = mirror(slip.x + stub)
-  perforation(ctx, [tear, slip.y], [tear, slip.y + slip.h])
+  perforation(ctx, color.desk, [tear, slip.y], [tear, slip.y + slip.h])
 
   ctx.textAlign = 'start'
   const left = mirror(96)
@@ -172,7 +192,7 @@ export async function drawCard({ text, locale, title, label, methods }: CardInpu
   ctx.font = font(34, 600)
   ctx.fillText(label, left, 130)
   const { size, lines } = fitLines(ctx, title, { width: stub - 110, sizes: [108, 92, 78, 66, 56], maxLines: 3, height: 285 })
-  ctx.fillStyle = PAPER
+  ctx.fillStyle = WHITE
   ctx.font = font(size)
   lines.forEach((line, i) => ctx.fillText(line, left, 160 + size * (0.9 + i * 1.04)))
   ctx.save()
@@ -187,20 +207,20 @@ export async function drawCard({ text, locale, title, label, methods }: CardInpu
   const column = slip.x + stub + 44
   shown.forEach((method, i) => {
     const y = 92 + i * 72
-    badge(ctx, method, { x: mirror(column, 72), y, w: 72, h: 55 })
-    ctx.fillStyle = TEXT
+    initials(ctx, method, { x: mirror(column, 72), y, w: 72, h: 55 })
+    ctx.fillStyle = color.text
     ctx.font = font(30, 700)
     const name = wrap(ctx, methodLabel(method), 215)[0] ?? ''
     ctx.fillText(name, mirror(column + 92), y + 38)
   })
   if (all.length > shown.length) {
-    ctx.fillStyle = INK
+    ctx.fillStyle = color.accent
     ctx.font = font(32)
     ctx.fillText(`+${all.length - shown.length}`, mirror(column), 92 + shown.length * 72 + 40)
   }
   const button = { x: mirror(column, 304), y: 470, w: 304, h: 78 }
-  box(ctx, button, 10, INK)
-  ctx.fillStyle = PAPER
+  box(ctx, button, 10, color.accent)
+  ctx.fillStyle = WHITE
   ctx.textAlign = 'center'
   let buttonSize = 36
   do ctx.font = font(buttonSize--)
@@ -209,92 +229,90 @@ export async function drawCard({ text, locale, title, label, methods }: CardInpu
   return toPng(ctx)
 }
 
-type Row = { method: PaymentMethod; height: number }
-
-const rowHeight = (method: PaymentMethod): number => (method.kind === 'qris' ? 720 : 236)
+const TILE = { w: 176, h: 112 }
+const QR_CARD = 584
+const rowHeight = (method: PaymentMethod): number => (method.kind === 'qris' ? 192 + QR_CARD + 40 : 208)
 
 /**
  * The image people send: every chosen account written out, with a scannable QRIS code.
  * It grows with the number of accounts, because chat apps show tall images well.
  */
 export async function drawSlip({ t, locale, page, request }: { t: Dict; locale: Locale; page: Page; request: PayRequest }): Promise<Blob> {
-  const rows: Row[] = page.methods.map((method) => ({ method, height: rowHeight(method) }))
+  const color = palette()
   const slip = { x: 60, y: 60, w: 960, h: 0 }
   const headHeight = request.amount || request.note ? 420 : 320
-  slip.h = headHeight + rows.reduce((sum, { height }) => sum + height, 0) + 110
+  slip.h = headHeight + page.methods.reduce((sum, method) => sum + rowHeight(method), 0) + 110
   const ctx = await canvas(1080, slip.h + 120, locale)
   const rtl = LOCALES[locale].dir === 'rtl'
-  const start = rtl ? slip.x + slip.w - 60 : slip.x + 60
   const width = slip.w - 120
-  const mirror = (x: number, w: number): number => (rtl ? start - x - w : start + x)
+  /** The start edge of something `x` pixels into the slip, from the side the language starts on. */
+  const at = (x: number, w = 0): number => (rtl ? slip.x + slip.w - 60 - x - w : slip.x + 60 + x)
+  const write = (text: string, x: number, y: number, fit: FitOptions, weight = 800): void => {
+    const { size, lines } = fitLines(ctx, text, fit)
+    ctx.font = font(size, weight)
+    lines.forEach((line, i) => ctx.fillText(line, at(x), y + (i - (lines.length - 1) / 2) * size * 1.15))
+  }
 
-  ctx.fillStyle = DESK
+  ctx.fillStyle = color.desk
   ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height)
-  box(ctx, slip, 26, PAPER)
+  box(ctx, slip, 26, color.paper)
   const head = { x: slip.x, y: slip.y, w: slip.w, h: headHeight }
-  box(ctx, head, [26, 26, 0, 0], INK)
+  box(ctx, head, [26, 26, 0, 0], color.accent)
   waves(ctx, head)
 
   ctx.textAlign = 'start'
-  ctx.fillStyle = 'rgba(255,255,255,.82)'
+  ctx.fillStyle = 'rgba(255,255,255,.85)'
   ctx.font = font(34, 600)
-  ctx.fillText(t.payTo, start, slip.y + 78)
+  ctx.fillText(t.payTo, at(0), slip.y + 78)
   const title = fitLines(ctx, page.name, { width, sizes: [100, 84, 70, 58], maxLines: 2, height: 200 })
-  ctx.fillStyle = PAPER
+  ctx.fillStyle = WHITE
   ctx.font = font(title.size)
-  title.lines.forEach((line, i) => ctx.fillText(line, start, slip.y + 96 + title.size * (0.9 + i * 1.04)))
+  title.lines.forEach((line, i) => ctx.fillText(line, at(0), slip.y + 96 + title.size * (0.9 + i * 1.04)))
   const ask = [request.amount && formatRupiah(request.amount), request.note].filter(Boolean).join(' · ')
-  if (ask) {
-    const fitted = fitLines(ctx, ask, { width, sizes: [54, 44, 36], maxLines: 1 })
-    ctx.font = font(fitted.size, 700)
-    ctx.fillText(fitted.lines[0] ?? '', start, slip.y + headHeight - 44)
-  }
+  if (ask) write(ask, 0, slip.y + headHeight - 44, { width, sizes: [54, 44, 36], maxLines: 1 }, 700)
 
-  let y = slip.y + headHeight
+  const beside = TILE.w + 28
+  const room = width - beside
   /** Numbers and addresses read left to right in every language. */
-  const plain = (text: string, x: number, top: number, sizes: readonly number[]): void => {
+  const writePlain = (text: string, y: number, sizes: readonly number[], maxLines = 1): void => {
     ctx.save()
     ctx.direction = 'ltr'
     ctx.textAlign = rtl ? 'right' : 'left'
-    const fitted = fitLines(ctx, text, { width, sizes, maxLines: 1 })
-    ctx.font = font(fitted.size)
-    ctx.fillText(fitted.lines[0] ?? '', x, top)
+    write(text, beside, y, { width: room, sizes, maxLines })
     ctx.restore()
   }
-  rows.forEach(({ method, height }, index) => {
+  let y = slip.y + headHeight
+  for (const [index, method] of page.methods.entries()) {
     if (index) {
-      ctx.fillStyle = '#d3d7f3'
+      ctx.fillStyle = color.rule
       ctx.fillRect(slip.x, y, slip.w, 2)
     }
-    badge(ctx, method, { x: mirror(0, 84), y: y + 32, w: 84, h: 60 })
-    ctx.fillStyle = TEXT
-    ctx.font = font(36, 700)
+    await badge(ctx, method, { x: at(0, TILE.w), y: y + 48, ...TILE }, color.rule)
     const code = method.kind === 'account' ? accountProvider(method.provider).code : ''
-    ctx.fillText(methodLabel(method) + (code ? ` · ${fill(t.bankCode, { code })}` : ''), mirror(108, 0), y + 75)
+    ctx.fillStyle = color.soft
+    write(methodLabel(method) + (code ? ` · ${fill(t.bankCode, { code })}` : ''), beside, y + 68, { width: room, sizes: [32, 28, 24], maxLines: 1 }, 700)
+    ctx.fillStyle = color.text
     switch (method.kind) {
       case 'account':
-        plain(groupDigits(method.number).join(' '), start, y + 156, [60, 52, 44])
-        ctx.font = font(32, 600)
-        ctx.fillText(wrap(ctx, method.holder, width)[0] ?? '', start, y + 204)
+        writePlain(groupDigits(method.number).join(' '), y + 128, [58, 52, 46, 40])
+        write(method.holder, beside, y + 172, { width: room, sizes: [32, 28, 24], maxLines: 1 }, 600)
         break
       case 'link':
-        plain(method.url.replace('https://', ''), start, y + 160, [48, 40, 32, 24])
+        writePlain(method.url.replace('https://', ''), y + 128, [46, 38, 32, 26, 22], 2)
         break
       case 'qris': {
         const qris = parseQris(method.payload)
-        qr(ctx, method.payload, 540 - 260, y + 116, 520)
-        ctx.save()
-        ctx.textAlign = 'center'
-        ctx.font = font(32, 700)
-        ctx.fillText(qris.ok ? qris.value.merchant : '', 540, y + 684)
-        ctx.restore()
+        write(qris.ok ? qris.value.merchant : '', beside, y + 124, { width: room, sizes: [44, 38, 32, 26], maxLines: 1 })
+        const card = { x: 540 - QR_CARD / 2, y: y + 184, w: QR_CARD, h: QR_CARD }
+        box(ctx, card, 20, WHITE)
+        qr(ctx, method.payload, card.x + 32, card.y + 32, QR_CARD - 64)
       }
     }
-    y += height
-  })
-  ctx.fillStyle = '#eef0ff'
+    y += rowHeight(method)
+  }
+  ctx.fillStyle = color.rule
   ctx.fillRect(slip.x, y, slip.w, 2)
-  ctx.fillStyle = '#565b7c'
+  ctx.fillStyle = color.soft
   ctx.textAlign = 'center'
   const foot = fitLines(ctx, t.checkName, { width, sizes: [30, 26, 22], maxLines: 1 })
   ctx.font = font(foot.size, 600)

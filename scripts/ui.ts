@@ -57,31 +57,41 @@ await page.evaluate(() => document.fonts.ready)
 await noSideScroll(page, 'landing')
 await shot(page, 'landing')
 
-await page.click('#save')
-assert.equal(await page.textContent('#name-error'), 'Enter your name.')
-assert.equal(await page.textContent('#methods-error'), 'Add at least one way to pay you.')
-assert.equal(await page.evaluate(() => document.activeElement?.id), 'name')
-ok('saving an empty form points at what is missing')
+// The welcome screen is the first step: a bank, a number and a name, and the message is ready.
+await page.click('#start-screen [data-provider=bca]')
+await page.click('#method-save')
+assert.equal(await page.textContent('#method-number-error'), 'Enter the number.')
+assert.equal(await page.textContent('#method-holder-error'), 'Enter the name on the account.')
+await page.fill('#method-number', '123')
+await page.fill('#method-holder', 'Rina Contoh')
+await page.click('#method-save')
+assert.equal(await page.textContent('#method-number-error'), 'BCA numbers have 10 digits.')
+await shot(page, 'first-account', false)
+await page.fill('#method-number', '1234567890')
+await page.click('#method-save')
+await page.waitForSelector('#chooser')
+assert.equal(await page.textContent('.slip-name'), 'Rina Contoh')
+assert.equal(await page.textContent('#whatsapp'), 'Share to WhatsApp (1)')
+assert.match((await page.getAttribute('#whatsapp', 'href')) ?? '', /1234567890/)
+await shot(page, 'first-ready', false)
+ok('the first account is ready to send after one form')
 
-await page.fill('#name', 'Rina Contoh')
 const addAccount = async (search: string, number: string) => {
-  await page.click('#add-method')
+  await page.click('#add-account')
   await page.fill('#provider-search', search)
   await page.keyboard.press('Enter')
   await page.fill('#method-number', number)
+  assert.equal(await page.inputValue('#method-holder'), 'Rina Contoh')
 }
-await addAccount('014', '123')
-await page.click('#method-save')
-assert.equal(await page.textContent('#method-number-error'), 'BCA numbers have 10 digits.')
-assert.equal(await page.inputValue('#method-holder'), 'Rina Contoh')
-await page.fill('#method-number', '1234567890')
-await page.click('#method-save')
+await page.fill('#amount', '25000')
 await addAccount('gopay', '+62 812 0000 0000')
 await page.click('#method-save')
-await page.click('#add-method')
-await page.waitForSelector('.option')
+assert.equal(await page.textContent('#whatsapp'), 'Share to WhatsApp (2)')
+assert.equal(await page.inputValue('#amount'), '25.000')
+await page.click('#add-account')
+await page.waitForSelector('#picker .option')
 await shot(page, 'picker', false)
-await page.click('.option[data-provider=qris]')
+await page.click('#picker .option[data-provider=qris]')
 
 const matrix = qrMatrix(fakeQris())
 const side = matrix.size + 8
@@ -101,20 +111,18 @@ ok('a QRIS photo is read on the device')
 
 await addAccount('mandiri', '1230000000001')
 await page.click('#method-save')
-await page.reload()
-assert.equal(await page.inputValue('#name'), 'Rina Contoh')
-assert.equal(await page.locator('.method-row').count(), 4)
+await page.click('a[href="#edit"]')
+await page.waitForSelector('#builder')
 await page.locator('.method-row').nth(3).locator('[data-action=up]').click()
 assert.match((await page.locator('.method-row').nth(2).textContent()) ?? '', /Mandiri/)
-await noSideScroll(page, 'builder')
-await shot(page, 'builder')
-ok('an unfinished form survives a reload')
-
+await noSideScroll(page, 'edit')
+await shot(page, 'edit')
 await page.click('#save')
 await page.waitForSelector('#chooser')
 await page.reload()
 await page.waitForSelector('#chooser')
-assert.equal(await page.isVisible('#form-screen'), false)
+assert.equal(await page.isVisible('#start-screen'), false)
+assert.equal(await page.locator('.choice').count(), 4)
 assert.equal(await page.getAttribute('#whatsapp', 'href'), null)
 await page.locator('.choice').nth(0).click()
 await page.locator('.choice').nth(1).click()
@@ -149,6 +157,26 @@ const decoded = await page.evaluate(async () => {
   return image?.naturalWidth
 })
 assert.equal(decoded, 1080)
+/** The color of the desk in the open image, and how many colors its first logo has. */
+const imageLook = () => page.evaluate(async () => {
+  const image = document.querySelector<HTMLImageElement>('#image-preview')
+  await image?.decode()
+  const canvas = Object.assign(document.createElement('canvas'), { width: 1080, height: image?.naturalHeight ?? 0 })
+  const ctx = canvas.getContext('2d')
+  if (!ctx || !image) throw new Error('No image')
+  ctx.drawImage(image, 0, 0)
+  const hex = (x: number, y: number) => `#${[...ctx.getImageData(x, y, 1, 1).data.slice(0, 3)].map((part) => part.toString(16).padStart(2, '0')).join('')}`
+  return { desk: hex(5, 5), head: hex(70, 100), logoCorner: hex(130, 540) }
+})
+for (const [theme, desk, accent] of [['green', '#cfeac2', '#14663a'], ['night', '#10132b', '#3a4bf0'], ['pink', '#f8d3d7', '#2536d9']] as const) {
+  const before = await page.getAttribute('#image-preview', 'src')
+  await page.check(`[name=image-theme][value=${theme}]`, { force: true })
+  await page.waitForFunction((old) => document.querySelector('#image-preview')?.getAttribute('src') !== old, before)
+  assert.deepEqual(await imageLook(), { desk, head: accent, logoCorner: '#ffffff' })
+  assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), `rgb(${[1, 3, 5].map((at) => parseInt(desk.slice(at, at + 2), 16)).join(', ')})`)
+  await shot(page, `image-${theme}`, false)
+}
+ok('one theme colors the app and the image')
 await page.click('#image [data-close]')
 await page.click('#pick-all')
 assert.equal(await page.getAttribute('#whatsapp', 'aria-disabled'), 'true')
@@ -163,11 +191,23 @@ assert.equal(await page.textContent('.slip-name'), 'Rina Contoh')
 await page.click('a[href="#edit"]')
 await page.waitForSelector('#builder')
 assert.equal(await page.inputValue('#name'), 'Rina Contoh')
+await page.fill('#name', '')
+await page.click('#save')
+assert.equal(await page.textContent('#name-error'), 'Enter your name.')
 await page.fill('#name', 'Rina Contoh Baru')
-await shot(page, 'edit')
 await page.click('#save')
 await page.waitForFunction(() => document.querySelector('.slip-name')?.textContent === 'Rina Contoh Baru')
 ok('going back drops an edit, and saving keeps it')
+
+await page.click('[data-open=theme]')
+await page.check('[name=theme][value=purple]', { force: true })
+await shot(page, 'theme-dialog', false)
+await page.click('#theme [data-close]')
+await page.goto(`${origin}/privacy`)
+assert.equal(await page.getAttribute('html', 'data-theme'), 'purple')
+assert.equal(await page.getAttribute('meta[name=theme-color]', 'content'), '#e5d5fa')
+await page.goto(origin)
+ok('the theme is remembered on every page')
 
 if (production) {
   const before = problems.length
@@ -191,15 +231,29 @@ if (production) {
 }
 
 const state = await page.context().storageState()
+/** Without a chosen theme, the app follows the device. */
+const darkState = { ...state, origins: state.origins.map((site) => ({ ...site, localStorage: site.localStorage.filter(({ name }) => name !== 'pay:theme') })) }
 await page.click('a[href="#edit"]')
 await page.click('[data-open=delete]')
 await page.click('#delete-yes')
-await page.waitForFunction(() => document.querySelector<HTMLInputElement>('#name')?.value === '' && !location.hash)
-assert.equal(await page.evaluate(() => localStorage.length), 0)
-ok('deleting removes everything from the browser')
+await page.waitForSelector('#start-screen:not([hidden])')
+assert.deepEqual(await page.evaluate(() => Object.keys(localStorage)), ['pay:theme'])
+ok('deleting removes every account from the browser')
+
+await page.click('#start-more')
+await page.click('#picker .option[data-provider=kofi]')
+await page.fill('#method-url', 'ko-fi.com/rina')
+await page.click('#method-save')
+assert.equal(await page.textContent('#method-holder-error'), 'Enter your name.')
+await page.fill('#method-holder', 'Rina Contoh')
+await page.click('#method-save')
+await page.waitForSelector('#chooser')
+assert.equal(await page.textContent('.slip-name'), 'Rina Contoh')
+ok('a payment link can be the first account too')
 
 for (const [name, options, path] of [
-  ['chooser-dark', { colorScheme: 'dark', storageState: state }, '/'],
+  ['landing-dark', { colorScheme: 'dark' }, '/'],
+  ['chooser-dark', { colorScheme: 'dark', storageState: darkState }, '/'],
   ['chooser-arabic', { locale: 'ar', storageState: state }, '/'],
   ['chooser-desktop', { viewport: { width: 1280, height: 900 }, isMobile: false, deviceScaleFactor: 1, storageState: state }, '/'],
   ['landing-desktop', { viewport: { width: 1280, height: 900 }, isMobile: false, deviceScaleFactor: 1 }, '/'],
@@ -211,6 +265,7 @@ for (const [name, options, path] of [
   view.removeAllListeners('request')
   await view.goto(origin + path)
   await view.evaluate(() => document.fonts.ready)
+  if (name.endsWith('dark')) assert.equal(await view.getAttribute('html', 'data-theme'), 'night')
   if (options && 'storageState' in options) {
     await view.locator('.choice').nth(0).click()
     await view.locator('.choice').nth(3).click()
@@ -230,6 +285,9 @@ for (const code of localeCodes) {
   await view.goto(`${origin}/?lang=${code}`)
   await view.click('#pick-all')
   await noSideScroll(view, code)
+  await view.click('[data-open=theme]')
+  await noSideScroll(view, `${code} themes`)
+  await view.click('#theme [data-close]')
   assert.ok((await view.textContent('.message'))?.startsWith(dictionaries[code].shareGreeting.split('{')[0] ?? ''))
   await view.context().close()
 }

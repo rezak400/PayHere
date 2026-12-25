@@ -9,7 +9,7 @@ export const Badge: FC<BadgeLook> = ({ logo, monogram, color }) => (
     {logo ? (
       <>
         {/* Always white, because the logos are drawn for a light background. */}
-        <rect x="0.5" y="0.5" width="63" height="39" rx="6" fill="#fff" stroke="#d3d7f3" />
+        <rect x="0.5" y="0.5" width="63" height="39" rx="6" fill="#fff" stroke="#d9dae3" />
         <image href={`/logos/${logo}.svg`} x="5" y="5" width="54" height="30" />
       </>
     ) : (

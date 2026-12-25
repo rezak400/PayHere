@@ -6,9 +6,9 @@
 
 It is free, it needs no sign-up, and it speaks 10 languages. **Your accounts never leave your browser until you share them.**
 
-| Choose accounts | The image you can send | Dark | Arabic |
+| Start with one bank | Choose and send | The image | Another theme |
 | --- | --- | --- | --- |
-| ![Two of four accounts selected, with a Share to WhatsApp button](docs/choose.png) | ![An image with three account numbers and a QRIS code](docs/image.png) | ![Choosing accounts in dark mode](docs/choose-dark.png) | ![Choosing accounts in Arabic, right to left](docs/choose-arabic.png) |
+| ![The first screen asks which account you use most and shows bank logos](docs/start.png) | ![Two of four accounts selected, with a Share to WhatsApp button](docs/choose.png) | ![An image with three accounts, their logos and a QRIS code](docs/image.png) | ![The image preview in the green theme, with eight colors to choose from](docs/theme.png) |
 
 All names, numbers and codes in the screenshots are made up.
 
@@ -16,11 +16,13 @@ All names, numbers and codes in the screenshots are made up.
 
 - **Save once.** Add 19 Indonesian banks or any other by name, 5 e-wallets, QRIS, PayPal, Wise, Saweria, Trakteer, Ko-fi and DANA links.
 - **Send in a tap.** Choose accounts, add an amount or a note if you want one, and open WhatsApp with the message ready. You can also copy the message.
-- **Send an image.** The same choice becomes a picture with the account numbers and a scannable QRIS code, for Instagram, Telegram or any other app.
+- **Send an image.** The same choice becomes a picture with the logos, the account numbers and a scannable QRIS code, for Instagram, Telegram or any other app.
+- **Start without a tour.** The first screen is the first step. Tap your bank, type the number, and the message is ready.
+- **Pick a theme.** One choice colors the app and the image. Six of the eight themes come from Rupiah banknotes, from the red 100.000 to the grey 2.000.
 
 ## Privacy by design
 
-- Accounts live in `localStorage`. There is no database, no API and no analytics.
+- Accounts and the theme live in `localStorage`. There is no database, no API and no analytics.
 - The content security policy sets `connect-src 'none'` and `form-action 'none'`, so the browser itself blocks requests and forms that would send data. An end-to-end test tries to send some and expects to fail.
 - Another test watches every request during the whole flow. Each one must be a plain page load without a name, number, amount or note.
 - A QRIS photo is decoded on the device.
@@ -45,6 +47,7 @@ scripts/     Browser checks, and the generator for icons and preview cards
 Some decisions that shaped the code:
 
 - **One registry for providers.** `src/shared/providers.ts` holds every bank, e-wallet and payment link with its transfer code, number length and allowed hosts. To add a bank, add one line there.
+- **One place for colors.** Each theme is a block of CSS variables in `src/styles/main.css`. The image reads the same variables, and a test checks the contrast of every theme.
 - **One validator.** `parsePage` in `src/shared/page.ts` checks the form and whatever comes back from storage.
 - **Payment links are checked.** They must point to a known page on the provider's own domain.
 - **A missing translation fails the build.** Every dictionary has the type of the English one.

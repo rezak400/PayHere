@@ -24,7 +24,8 @@ const SECURITY_HEADERS = {
   'Referrer-Policy': 'no-referrer',
   'Permissions-Policy': 'camera=(), geolocation=(), microphone=(), payment=()',
   'Cross-Origin-Opener-Policy': 'same-origin',
-  'Cache-Control': 'private, no-cache',
+  // no-transform stops Cloudflare from adding its analytics script to the page.
+  'Cache-Control': 'private, no-cache, no-transform',
 }
 
 const securityHeaders: MiddlewareHandler = async (c, next) => {

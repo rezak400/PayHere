@@ -1,7 +1,7 @@
 import type { Dict } from './en.ts'
 
 export const su: Dict = {
-  brand: 'Bayar Disini',
+  brand: 'Bayar Di Dieu',
   homeTitle: 'Sadaya rekening anjeun, hiji link',
   homeDescription: 'Kumpulkeun rekening bank, e-wallet, jeung QRIS dina hiji kaca. Batur kari nyalin nomerna sakali toél.',
   titlePay: 'Bayar ka {name}',

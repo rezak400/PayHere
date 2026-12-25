@@ -1,7 +1,7 @@
 import type { Dict } from './en.ts'
 
 export const zh: Dict = {
-  brand: 'Pay Here',
+  brand: '在此付款',
   homeTitle: '所有收款账号，一个链接',
   homeDescription: '把银行账户、电子钱包和 QRIS 放在一个页面上。付款人点一下就能复制账号。',
   titlePay: '付款给 {name}',

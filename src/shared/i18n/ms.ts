@@ -1,7 +1,7 @@
 import type { Dict } from './en.ts'
 
 export const ms: Dict = {
-  brand: 'Bayar Disini',
+  brand: 'Bayar Di Sini',
   homeTitle: 'Semua nombor akaun anda, satu pautan',
   homeDescription: 'Letakkan akaun bank, e-dompet dan QRIS di satu halaman. Orang salin nombornya dengan sekali ketik.',
   titlePay: 'Bayar kepada {name}',

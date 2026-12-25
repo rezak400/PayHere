@@ -1,7 +1,7 @@
 import type { Dict } from './en.ts'
 
 export const es: Dict = {
-  brand: 'Pay Here',
+  brand: 'Paga Aquí',
   homeTitle: 'Tus números de cuenta en un enlace',
   homeDescription: 'Reúne cuentas bancarias, billeteras y QRIS en una página. Quien paga copia el número con un toque.',
   titlePay: 'Paga a {name}',

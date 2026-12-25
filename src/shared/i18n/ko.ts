@@ -1,7 +1,7 @@
 import type { Dict } from './en.ts'
 
 export const ko: Dict = {
-  brand: 'Pay Here',
+  brand: '여기서 결제',
   homeTitle: '모든 계좌번호를 링크 하나로',
   homeDescription: '은행 계좌, 전자지갑, QRIS를 한 페이지에 담으세요. 보내는 사람은 한 번 탭해서 번호를 복사합니다.',
   titlePay: '{name} 님에게 송금',

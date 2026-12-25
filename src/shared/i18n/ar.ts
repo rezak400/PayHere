@@ -1,7 +1,7 @@
 import type { Dict } from './en.ts'
 
 export const ar: Dict = {
-  brand: 'Pay Here',
+  brand: 'ادفع هنا',
   homeTitle: 'كل أرقام حساباتك في رابط واحد',
   homeDescription: 'اجمع حساباتك البنكية ومحافظك الإلكترونية ورمز QRIS في صفحة واحدة. ينسخ الدافع الرقم بلمسة واحدة.',
   titlePay: 'ادفع إلى {name}',

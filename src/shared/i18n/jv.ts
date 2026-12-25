@@ -1,7 +1,7 @@
 import type { Dict } from './en.ts'
 
 export const jv: Dict = {
-  brand: 'Bayar Disini',
+  brand: 'Bayar Ing Kene',
   homeTitle: 'Kabeh rekeningmu, siji link',
   homeDescription: 'Kumpulna rekening bank, e-wallet, lan QRIS ing siji kaca. Wong liya kari nyalin nomere sepisan tutul.',
   titlePay: 'Bayar menyang {name}',

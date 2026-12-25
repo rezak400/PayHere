@@ -1,7 +1,7 @@
 import type { Dict } from './en.ts'
 
 export const ja: Dict = {
-  brand: 'Pay Here',
+  brand: 'ここで支払う',
   homeTitle: '口座番号を、ひとつのリンクに',
   homeDescription: '銀行口座、電子ウォレット、QRIS を1ページにまとめます。支払う人は番号をワンタップでコピーできます。',
   titlePay: '{name} さんに支払う',

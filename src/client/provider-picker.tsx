@@ -67,7 +67,7 @@ const MethodForm: FC<{ t: Dict; choice: Choice; method: PaymentMethod | undefine
         </div>
       )}
       <button class="button wide large" id="method-save">{t.save}</button>
-      <p class="hint center">{t.onlyHere}</p>
+      <p class="hint promise"><Icon name="lock" /><span>{t.onlyHere} {t.noPin}</span></p>
     </form>
   )
 }

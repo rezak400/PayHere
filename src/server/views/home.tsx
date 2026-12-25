@@ -17,13 +17,14 @@ export const HomeView: FC<{ t: Dict }> = ({ t }) => (
       <section class="hero">
         <h1>{t.heroTitle.split(/(?<=[.。])\s*/).filter(Boolean).map((sentence) => <span>{sentence} </span>)}</h1>
         <p class="lead">{t.heroBody}</p>
+        <p class="promise"><Icon name="lock" />{t.onlyHere}</p>
       </section>
       <section class="slip form" aria-labelledby="start-title">
         <div class="slip-head"><h2 id="start-title">{t.startTitle}</h2></div>
         <div class="fields start">
           <OptionGrid options={optionGroups(t).popular} />
           <button type="button" class="button quiet wide" id="start-more">{t.otherAccounts}</button>
-          <p class="hint center">{t.onlyHere}</p>
+          <p class="hint center">{t.noPin} <a href="/privacy">{t.dataLink}</a></p>
           <noscript><p class="error">{t.needsScript}</p></noscript>
         </div>
       </section>

@@ -41,6 +41,8 @@ All names, numbers and codes in the screenshots are made up.
 
 ## Privacy by design
 
+The app collects no account data, and it never asks for a PIN, password, OTP or card number. The [privacy page](https://pay.zatech.id/privacy) answers the common questions in plain words. This is how the code keeps that promise:
+
 - Accounts and the theme live in `localStorage`. There is no database, no API and no analytics.
 - The content security policy sets `connect-src 'none'` and `form-action 'none'`, so the browser itself blocks requests and forms that would send data. An end-to-end test tries to send some and expects to fail.
 - Another test watches every request during the whole flow. Each one must be a plain page load without a name, number, amount or note.

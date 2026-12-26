@@ -19,10 +19,12 @@ export const HomeView: FC<{ t: Dict }> = ({ t }) => (
       <div class="story-stage">
         <StoryStage t={t} />
         <StoryThemes t={t} />
+        <button type="button" class="story-play" id="story-play"><span class="button large"><Icon name="play" />{t.playDemo}</span></button>
         <button type="button" class="story-control" id="story-control">
-          {(['pause', 'play', 'again'] as const).map((name) => <span data-icon={name} hidden={name !== 'pause'}><Icon name={name} /></span>)}
+          {(['pause', 'play'] as const).map((name) => <span data-icon={name} hidden={name !== 'pause'}><Icon name={name} /></span>)}
           <span class="control-label">{t.pause}</span>
         </button>
+        <p class="story-dots" aria-hidden="true"><i class="on" /><i /><i /><i /></p>
       </div>
       <StorySteps t={t} />
       <div class="story-go">

@@ -36,7 +36,7 @@ All names, numbers and codes in the screenshots are made up.
 - **Save once.** Add 19 Indonesian banks or any other by name, 5 e-wallets, QRIS, PayPal, Wise, Saweria, Trakteer, Ko-fi and DANA links.
 - **Send in a tap.** Choose accounts, add an amount or a note if you want one, and open WhatsApp with the message ready. You can also copy the message.
 - **Send an image.** The same choice becomes a picture with the logos, the account numbers and a scannable QRIS code, for Instagram, Telegram or any other app. The WhatsApp text goes with it, unless you untick that. It is also copied, because some apps drop the text beside an image.
-- **See it before you start.** The first screen plays a short story: a friend asks where to send the money and gets impatient, and the app answers with two accounts in one message. Then it sends them again as an image with the text, in colors that people can tap right there. One button skips it. Then tap your bank, type the number, and the message is ready.
+- **See it before you start.** The first screen plays a short story: a friend asks where to send the money and gets impatient, and the app answers with two accounts in one message. Then it sends them again as an image with the text, in colors that people can tap right there. A button starts it, then it plays in a loop, and a swipe or a tap moves between its steps. One button skips it. Then tap your bank, type the number, and the message is ready.
 - **Pick a theme.** One choice colors the app and the image. Six of the eight themes come from Rupiah banknotes, from the red 100.000 to the grey 2.000.
 
 ## Privacy by design

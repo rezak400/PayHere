@@ -1,41 +1,44 @@
 import type { Dict } from '../shared/i18n/en.ts'
-import type { IconName } from '../ui/icons.tsx'
 import { BEATS } from '../ui/story.tsx'
 import { $, find } from './dom.ts'
 
-type State = 'playing' | 'paused' | 'ended'
-
 const LAST = BEATS.length - 1
+const STEPS = (BEATS[LAST]?.step ?? 0) + 1
+/** How far a finger travels sideways before it counts as a swipe. */
+const SWIPE = 40
 const beatIndex = (name: string | undefined): number => BEATS.findIndex((beat) => beat.name === name)
 
-/** Plays the story on the first screen once. Tapping a step plays it from there, for anyone who reads slower. */
+/** Waits for the play button, then plays the story on the first screen in a loop. Tapping a step or swiping sideways plays another step, and past the last one comes the first. */
 export function bindStory(t: Dict): { start: () => void; stop: () => void } {
   const story = $('#story-screen', HTMLElement)
   const stage = $('#story-stage', HTMLElement)
   const control = $('#story-control', HTMLElement)
   const parts = (selector: string) => story.querySelectorAll<HTMLElement>(selector)
-  const looks: Record<State, { icon: IconName; label: string }> = {
-    playing: { icon: 'pause', label: t.pause },
-    paused: { icon: 'play', label: t.play },
-    ended: { icon: 'again', label: t.playAgain },
-  }
+  const themes = $('#story-themes', HTMLElement)
+  const opener = $('#story-play', HTMLElement)
   let at = 0
-  let state: State = 'paused'
+  let playing = false
   let timer: ReturnType<typeof setTimeout> | undefined
 
-  const setState = (next: State): void => {
-    state = next
-    stage.dataset.state = state
+  const next = (): void => {
+    // The loop would hide the colors, so it waits for anyone who is choosing one with the keyboard.
+    if (at === LAST && themes.querySelector(':focus-visible')) setPlaying(true)
+    else show((at + 1) % BEATS.length)
+  }
+  const setPlaying = (on: boolean): void => {
+    playing = on
+    stage.dataset.state = playing ? 'playing' : 'paused'
     clearTimeout(timer)
-    if (state === 'playing') timer = setTimeout(() => show(at + 1), BEATS[at]?.ms)
-    for (const icon of control.querySelectorAll<HTMLElement>('[data-icon]')) icon.hidden = icon.dataset.icon !== looks[state].icon
-    $('.control-label', HTMLElement, control).textContent = looks[state].label
+    if (playing) timer = setTimeout(next, BEATS[at]?.ms)
+    for (const icon of control.querySelectorAll<HTMLElement>('[data-icon]')) icon.hidden = icon.dataset.icon !== (playing ? 'pause' : 'play')
+    $('.control-label', HTMLElement, control).textContent = playing ? t.pause : t.play
   }
 
-  const show = (index: number, next: State = index === LAST ? 'ended' : 'playing'): void => {
+  const show = (index: number): void => {
     const beat = BEATS[index]
     if (!beat) return
     at = index
+    opener.hidden = true
     const { name, view, step, tap, theme, picked = [] } = beat
     Object.assign(stage.dataset, { beat: name, view })
     for (const part of parts('[data-from]')) part.hidden = index < beatIndex(part.dataset.from)
@@ -49,24 +52,44 @@ export function bindStory(t: Dict): { start: () => void; stop: () => void } {
     }
     find('.story-steps [aria-current]')?.removeAttribute('aria-current')
     find(`.story-steps [data-step="${step}"]`)?.setAttribute('aria-current', 'step')
-    setState(next)
+    parts('.story-dots i').forEach((dot, index) => dot.classList.toggle('on', index === step))
+    setPlaying(true)
   }
+  const showStep = (step: number): void => show(BEATS.findIndex((beat) => beat.step === step))
 
-  control.addEventListener('click', () => {
-    if (state === 'playing') setState('paused')
-    else if (state === 'paused') setState('playing')
-    else show(0)
+  opener.addEventListener('click', () => {
+    show(0)
+    // The button is gone now, so the keyboard moves on to the one that pauses.
+    control.focus({ preventScroll: true })
   })
+  control.addEventListener('click', () => setPlaying(!playing))
   $('.story-steps', HTMLElement).addEventListener('click', ({ target }) => {
     const step = target instanceof Element ? target.closest<HTMLElement>('[data-step]')?.dataset.step : undefined
-    if (step) show(BEATS.findIndex((beat) => beat.step === Number(step)))
+    if (step) showStep(Number(step))
   })
-  // A real choice ends the demonstration, so the app keeps the color that was tapped.
-  $('#story-themes', HTMLElement).addEventListener('change', () => show(LAST))
+  // A real choice shows the picture in that color, and gives time to try the next one.
+  themes.addEventListener('change', () => show(LAST))
+
+  let from: { x: number; y: number } | undefined
+  story.addEventListener('pointerdown', ({ target, pointerType, isPrimary, clientX: x, clientY: y }) => {
+    const inside = target instanceof Element && target.closest('.story-stage, .story-steps')
+    from = inside && isPrimary && pointerType !== 'mouse' ? { x, y } : undefined
+  })
+  // When the browser scrolls the page instead, the pointer is cancelled.
+  story.addEventListener('pointercancel', () => { from = undefined })
+  story.addEventListener('pointerup', ({ clientX, clientY }) => {
+    if (!from) return
+    const x = clientX - from.x
+    const sideways = Math.abs(x) > SWIPE && Math.abs(x) > Math.abs(clientY - from.y)
+    from = undefined
+    if (!sideways) return
+    const forward = x < 0 !== (document.documentElement.dir === 'rtl')
+    showStep(((BEATS[at]?.step ?? 0) + (forward ? 1 : STEPS - 1)) % STEPS)
+  })
 
   return {
-    // Without motion, this moment shows both the question and the answer.
-    start: () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? show(beatIndex('thanks'), 'ended') : show(0)),
-    stop: () => setState('paused'),
+    // Coming back to this screen plays it again, but the first time waits for the visitor.
+    start: () => { if (opener.hidden) show(0) },
+    stop: () => setPlaying(false),
   }
 }

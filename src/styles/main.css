@@ -346,6 +346,8 @@ main { flex: 1; width: 100%; padding: 6px 12px 40px; }
 .story .hero { padding-block-start: 4px; }
 .story .hero h1 { font-size: clamp(1.25rem, min(6.2vw, 7dvh), 2.75rem); line-height: 1.12; }
 .story-stage { position: relative; }
+/* Sideways is a swipe to another step. Up and down still scrolls the page. */
+.story-stage, .story-steps { touch-action: pan-y pinch-zoom; }
 .stage {
   --wa-head: #075e54; --wa-desk: #efe7de; --wa-them: #fff; --wa-me: #d9fdd3; --wa-text: #111b21;
   position: relative; isolation: isolate; height: clamp(290px, 100dvh - 432px, 400px); overflow: hidden; border-radius: 22px; border: 5px solid #23283f; font-size: .875rem; line-height: 1.38;
@@ -473,6 +475,12 @@ main { flex: 1; width: 100%; padding: 6px 12px 40px; }
   100% { opacity: 0; transform: scale(1.3); }
 }
 
+/* The padding keeps the button between the name and the message of the friend. */
+.story-play { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; padding-block: 48px 104px; border-radius: 22px; }
+.story-play .button { padding-inline: 22px 26px; box-shadow: 0 0 0 4px #fff, 0 8px 24px #0006; animation: nudge 1.8s infinite ease-in-out; }
+.story-play .icon { fill: currentColor; }
+@keyframes nudge { 50% { transform: scale(1.05); } }
+.story-play:not([hidden]) + .story-control, html:not(.js) .story-play { display: none; }
 .story-control { position: absolute; z-index: 1; inset-block-start: 5px; inset-inline-end: 9px; display: flex; align-items: center; min-height: 48px; color: #fff; font-size: .875rem; font-weight: 650; }
 .story-control::before { content: ''; position: absolute; z-index: -1; inset: 7px 0; border-radius: 17px; background: #000000a6; }
 .story-control > span { display: flex; padding-inline-start: 10px; }
@@ -484,10 +492,14 @@ main { flex: 1; width: 100%; padding: 6px 12px 40px; }
 .story-steps [aria-current] { background: var(--paper); color: var(--text); }
 .step-number { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 2px solid currentColor; font-weight: 700; font-size: .875rem; }
 .story-steps [aria-current] .step-number { background: var(--accent); border-color: var(--accent); color: #fff; }
-/* A short screen has room for one step, so it shows the one that plays. */
+.story-dots { display: none; }
+/* A short screen has room for one step, so it shows the one that plays, and dots for the rest. */
 @media (max-height: 789px) and (max-width: 959px) {
   .stage { height: clamp(290px, 100dvh - 288px, 400px); }
   .story-steps li:not(:has([aria-current])) { display: none; }
+  .story-dots { position: absolute; inset: auto 0 -9px; display: flex; justify-content: center; gap: 5px; }
+  .story-dots i { width: 6px; height: 6px; border-radius: 3px; background: var(--desk-soft); opacity: .45; transition: width .25s, opacity .25s; }
+  .story-dots .on { width: 20px; opacity: 1; }
   .story-steps button { min-height: 54px; }
 }
 @media (max-height: 600px) and (max-width: 959px) {

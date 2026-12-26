@@ -7,6 +7,7 @@ export const ar: Dict = {
   payHere: 'ادفع هنا',
 
   chatQuestion: 'شكرًا لأنك دفعت ثمن العشاء! إلى أين أحوّل المبلغ؟',
+  chatForgot: 'إلى حسابي في BCA، الرقم هو…',
   chatSlow: 'مرحبًا؟ لماذا كل هذا التأخير؟',
   chatHurry: 'بسرعة، أنا على عجل!',
   chatDrama: 'كل هذا الوقت؟!!',

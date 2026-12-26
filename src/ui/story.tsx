@@ -24,19 +24,24 @@ type Beat = {
   /** What the finger taps: a data-target in the stage. */
   tap?: string
   theme?: ThemeId
+  /** Letters that appear in the message box one by one, or go away again. */
+  keys?: 'type' | 'erase'
 }
 
 const FINAL = ['bca', 'mandiri'] as const
 
 /** The moments of the story in order. Parts of the stage name the beat they arrive with in data-from. */
 export const BEATS: readonly Beat[] = [
-  { name: 'ask', step: 0, ms: 5000, view: 'chat' },
+  { name: 'typing', step: 0, ms: 1500, view: 'chat' },
+  { name: 'ask', step: 0, ms: 2200, view: 'chat' },
+  { name: 'reply', step: 0, ms: 2400, view: 'chat', keys: 'type' },
+  { name: 'erase', step: 0, ms: 900, view: 'chat', keys: 'erase' },
   { name: 'try-bca', step: 0, ms: 2000, view: 'phone', tap: 'app-bca' },
   { name: 'try-mandiri', step: 0, ms: 2600, view: 'phone', tap: 'app-mandiri' },
   { name: 'panic', step: 0, ms: 2800, view: 'phone' },
   { name: 'drama', step: 0, ms: 2000, view: 'phone' },
   { name: 'stickers', step: 0, ms: 2000, view: 'chat', tap: 'sticker' },
-  { name: 'oops', step: 0, ms: 4000, view: 'chat' },
+  { name: 'oops', step: 0, ms: 3200, view: 'chat' },
   { name: 'open', step: 1, ms: 1200, view: 'app' },
   { name: 'pick-bca', step: 1, ms: 950, view: 'app', tap: 'bca', picked: ['bca'] },
   { name: 'pick-gopay', step: 1, ms: 950, view: 'app', tap: 'gopay', picked: ['bca', 'gopay'] },
@@ -54,7 +59,7 @@ export const BEATS: readonly Beat[] = [
   { name: 'picture', step: 3, ms: 2400, view: 'chat', theme: 'purple' },
   { name: 'wow', step: 3, ms: 2200, view: 'chat', theme: 'purple' },
   // The picture turns to the theme of the visitor, whose taps on the colors are real.
-  { name: 'colors', step: 3, ms: 5000, view: 'chat' },
+  { name: 'colors', step: 3, ms: 3000, view: 'chat' },
 ]
 
 const accountOf = (method: PaymentMethod): string => (method.kind === 'account' ? method.provider : method.kind)
@@ -98,7 +103,7 @@ const PhoneScreen: FC<{ t: Dict }> = ({ t }) => (
 )
 
 /**
- * Someone asks for the account number in a chat. First comes the usual way: a hunt through bank apps while the friend waits, and a sticker.
+ * Someone asks for the account number in a chat. First comes the usual way: an answer that stops at the number, a hunt through bank apps while the friend waits, and a sticker.
  * Then the app answers with two accounts at once, first as text and then as an image with the same text. The steps beside it say the same in words.
  */
 export const StoryStage: FC<{ t: Dict }> = ({ t }) => {
@@ -106,11 +111,11 @@ export const StoryStage: FC<{ t: Dict }> = ({ t }) => {
   const sent: Page['methods'] = [first, ...rest]
   const answer = shareText(t, { name: examplePage.name, methods: sent }, {})
   return (
-    <div class="stage" id="story-stage" data-beat="ask" data-view="chat" aria-hidden="true">
+    <div class="stage" id="story-stage" data-beat="typing" data-view="chat" aria-hidden="true">
       <div class="wa">
         <p class="wa-head"><svg viewBox="0 0 32 32" width="32" height="32"><circle cx="16" cy="16" r="16" fill="#ffffff40" /><path fill="#fff" d="M16 16a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM6.5 26c1-5 4.5-7.5 9.5-7.5s8.5 2.5 9.5 7.5z" /></svg><b>Dimas</b></p>
         <div class="wa-chat">
-          <p class="wa-bubble them" dir="auto">{t.chatQuestion}</p>
+          <p class="wa-bubble them" data-from="ask" hidden dir="auto">{t.chatQuestion}</p>
           <p class="wa-bubble them" data-from="try-mandiri" hidden dir="auto">{t.chatSlow}</p>
           <p class="wa-bubble them" data-from="panic" hidden dir="auto">{t.chatHurry}</p>
           <p class="wa-bubble them" data-from="drama" hidden dir="auto">{t.chatDrama}</p>
@@ -120,8 +125,10 @@ export const StoryStage: FC<{ t: Dict }> = ({ t }) => {
           <p class="wa-bubble them as-text" data-from="thanks" hidden dir="auto">{t.chatThanks}</p>
           <p class="wa-bubble me with-picture" data-from="picture" hidden><Picture t={t} methods={sent} /><span class="caption" dir="auto"><MessageLines text={answer} /></span></p>
           <p class="wa-bubble them" data-from="wow" hidden dir="auto">{t.chatWow}</p>
+          <p class="wa-bubble them wa-dots"><i /><i /><i /></p>
         </div>
         <div class="wa-compose">
+          <p class="wa-typed" dir="auto" />
           <p class="wa-draft" dir="auto"><MessageLines text={answer} /></p>
           <span class="wa-send"><Icon name="send" /><Finger target="send" /></span>
         </div>

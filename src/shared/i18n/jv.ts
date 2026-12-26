@@ -7,6 +7,7 @@ export const jv: Dict = {
   payHere: 'Bayar ing kene',
 
   chatQuestion: 'Suwun wis mbayari mangan! Dhuwite ditransfer menyang endi?',
+  chatForgot: 'Menyang BCA wae, nomere…',
   chatSlow: 'Halo? Kok suwe banget?',
   chatHurry: 'Cepet ta, aku kesusu iki!',
   chatDrama: 'SUWE BANGET!!',

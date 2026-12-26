@@ -5,6 +5,7 @@ export const en = {
   payHere: 'Pay here',
 
   chatQuestion: 'Thanks for paying for dinner! Where should I send the money?',
+  chatForgot: 'To my BCA, the number is…',
   chatSlow: 'Hello? What is taking so long?',
   chatHurry: 'Hurry up, I have to go!',
   chatDrama: 'YOU ARE SO SLOW!!',

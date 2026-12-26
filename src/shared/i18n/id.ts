@@ -7,6 +7,7 @@ export const id: Dict = {
   payHere: 'Bayar di sini',
 
   chatQuestion: 'Makasih sudah bayarin makan! Transfernya ke mana ya?',
+  chatForgot: 'Ke BCA aja, nomornya…',
   chatSlow: 'Halo? Kok lama banget?',
   chatHurry: 'Cepetan dong, aku buru-buru nih!',
   chatDrama: 'LAMA BANGET SIH!!',

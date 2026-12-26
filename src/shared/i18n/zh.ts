@@ -7,6 +7,7 @@ export const zh: Dict = {
   payHere: '在此付款',
 
   chatQuestion: '谢谢你先付了饭钱！钱转到哪里？',
+  chatForgot: '转到 BCA 吧，账号是…',
   chatSlow: '在吗？怎么这么久？',
   chatHurry: '快点，我赶时间！',
   chatDrama: '你也太慢了吧！！',

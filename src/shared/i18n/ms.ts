@@ -7,6 +7,7 @@ export const ms: Dict = {
   payHere: 'Bayar di sini',
 
   chatQuestion: 'Terima kasih tolong bayarkan makan tadi! Nak transfer ke mana?',
+  chatForgot: 'Ke BCA ya, nombornya…',
   chatSlow: 'Helo? Kenapa lama sangat?',
   chatHurry: 'Cepatlah, saya nak cepat ni!',
   chatDrama: 'LAMBATNYA AWAK!!',

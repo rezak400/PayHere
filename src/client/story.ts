@@ -14,22 +14,33 @@ export function bindStory(t: Dict): { start: () => void; stop: () => void } {
   const stage = $('#story-stage', HTMLElement)
   const control = $('#story-control', HTMLElement)
   const parts = (selector: string) => story.querySelectorAll<HTMLElement>(selector)
-  const themes = $('#story-themes', HTMLElement)
   const opener = $('#story-play', HTMLElement)
   let at = 0
   let playing = false
   let timer: ReturnType<typeof setTimeout> | undefined
+  const box = $('.wa-typed', HTMLElement)
+  const letters = [...t.chatForgot]
+  let typed = 0
+  let keys: ReturnType<typeof setInterval> | undefined
 
-  const next = (): void => {
-    // The loop would hide the colors, so it waits for anyone who is choosing one with the keyboard.
-    if (at === LAST && themes.querySelector(':focus-visible')) setPlaying(true)
-    else show((at + 1) % BEATS.length)
+  /** Moves one letter at a time, and ends early enough to see the result. */
+  const pressKeys = (): void => {
+    clearInterval(keys)
+    const beat = BEATS[at]
+    if (!playing || !beat?.keys) return
+    const by = beat.keys === 'type' ? 1 : -1
+    keys = setInterval(() => {
+      typed = Math.max(0, Math.min(letters.length, typed + by))
+      box.textContent = letters.slice(0, typed).join('')
+    }, (beat.ms * 0.75) / letters.length)
   }
+
   const setPlaying = (on: boolean): void => {
     playing = on
     stage.dataset.state = playing ? 'playing' : 'paused'
     clearTimeout(timer)
-    if (playing) timer = setTimeout(next, BEATS[at]?.ms)
+    if (playing) timer = setTimeout(() => show((at + 1) % BEATS.length), BEATS[at]?.ms)
+    pressKeys()
     for (const icon of control.querySelectorAll<HTMLElement>('[data-icon]')) icon.hidden = icon.dataset.icon !== (playing ? 'pause' : 'play')
     $('.control-label', HTMLElement, control).textContent = playing ? t.pause : t.play
   }
@@ -41,6 +52,8 @@ export function bindStory(t: Dict): { start: () => void; stop: () => void } {
     opener.hidden = true
     const { name, view, step, tap, theme, picked = [] } = beat
     Object.assign(stage.dataset, { beat: name, view })
+    typed = beat.keys === 'erase' ? letters.length : 0
+    box.textContent = letters.slice(0, typed).join('')
     for (const part of parts('[data-from]')) part.hidden = index < beatIndex(part.dataset.from)
     for (const row of parts('[data-account]')) row.classList.toggle('picked', picked.includes(row.dataset.account ?? ''))
     parts('.count').forEach((label, count) => label.classList.toggle('on', count === picked.length))
@@ -68,7 +81,7 @@ export function bindStory(t: Dict): { start: () => void; stop: () => void } {
     if (step) showStep(Number(step))
   })
   // A real choice shows the picture in that color, and gives time to try the next one.
-  themes.addEventListener('change', () => show(LAST))
+  $('#story-themes', HTMLElement).addEventListener('change', () => show(LAST))
 
   let from: { x: number; y: number } | undefined
   story.addEventListener('pointerdown', ({ target, pointerType, isPrimary, clientX: x, clientY: y }) => {

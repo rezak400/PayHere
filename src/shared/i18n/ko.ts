@@ -7,6 +7,7 @@ export const ko: Dict = {
   payHere: '여기로 보내기',
 
   chatQuestion: '밥값 먼저 내줘서 고마워요! 어디로 보내면 돼요?',
+  chatForgot: 'BCA로 보내줘요, 번호가…',
   chatSlow: '여보세요? 왜 이렇게 오래 걸려요?',
   chatHurry: '빨리요, 저 급해요!',
   chatDrama: '너무 느려요!!',

@@ -7,6 +7,7 @@ export const su: Dict = {
   payHere: 'Bayar di dieu',
 
   chatQuestion: 'Nuhun tos mayaran dahar! Transferna ka mana?',
+  chatForgot: 'Ka BCA wé, nomerna…',
   chatSlow: 'Halo? Naha lila pisan?',
   chatHurry: 'Gancang atuh, keur buru-buru yeuh!',
   chatDrama: 'LILA PISAN!!',

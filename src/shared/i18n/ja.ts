@@ -7,6 +7,7 @@ export const ja: Dict = {
   payHere: 'お支払いはこちら',
 
   chatQuestion: 'ごはん代、立て替えてくれてありがとう！どこに振り込めばいい？',
+  chatForgot: 'BCA にお願い、番号は…',
   chatSlow: 'もしもし？まだかかる？',
   chatHurry: '早く、急いでるんだけど！',
   chatDrama: '遅すぎる！！',

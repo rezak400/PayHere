@@ -66,17 +66,33 @@ export async function copy(button: HTMLElement, text: string, messages: { copied
   toast(copied ? messages.copied : messages.copyFailed)
 }
 
-/** Phones draw the keyboard over the page, so sheets need to know how much of the screen is left. */
+/** Most phones draw the keyboard over the page, and some browsers make the page shorter. Sheets need to know both. */
 function trackKeyboard(): void {
   const view = window.visualViewport
   if (!view) return
+  let width = innerWidth
+  let tallest = innerHeight
   const update = () => {
+    tallest = innerWidth === width ? Math.max(tallest, innerHeight) : innerHeight
+    width = innerWidth
     const covered = view.scale > 1.01 ? 0 : innerHeight - view.height - view.offsetTop
     const open = covered > 100
     document.documentElement.style.setProperty('--keyboard', open ? `${Math.round(covered)}px` : '0px')
     document.documentElement.style.setProperty('--visible', open ? `${Math.round(view.height)}px` : '100dvh')
+    // An address bar takes less than 150px, and a keyboard takes more.
+    const typing = open || (tallest - innerHeight > 150 && !!document.activeElement?.matches('input, textarea'))
+    document.documentElement.classList.toggle('typing', typing)
+    return typing
   }
-  view.addEventListener('resize', update)
+  const resized = () => {
+    // The keyboard makes the sheet shorter after the focus, so the field in use can end up behind the button.
+    if (!update()) return
+    const field = document.querySelector('dialog[open] .field:focus-within')
+    // First the field with its label and message, then the input itself, in case not all of that fits.
+    for (const part of [field, field && document.activeElement]) part?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+  }
+  view.addEventListener('resize', resized)
+  addEventListener('resize', resized)
   view.addEventListener('scroll', update)
 }
 

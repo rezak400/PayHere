@@ -45,6 +45,21 @@ const layoutFaults = (page: Page, touch: boolean): Promise<string[]> => page.eva
   return faults
 }, touch)
 
+/** Lines of text in the account form that the end of the sheet or the edge around Save cuts. */
+const cutLines = (page: Page): Promise<string[]> => page.evaluate(() => {
+  const box = (selector: string) => document.querySelector(selector)?.getBoundingClientRect() ?? new DOMRect()
+  const save = box('#method-save').bottom
+  const end = Math.min(box('#picker').bottom, window.visualViewport?.height ?? innerHeight)
+  const cut = new Set<string>()
+  for (const element of document.querySelectorAll('#method-form .promise span, #picker-back')) {
+    if (!element.checkVisibility()) continue
+    const range = document.createRange()
+    range.selectNodeContents(element)
+    for (const line of range.getClientRects()) if (line.top < save + 9 || line.bottom > end + 1) cut.add(`"${element.textContent?.slice(0, 24)}" is cut`)
+  }
+  return [...cut]
+})
+
 async function run(device: string): Promise<void> {
   const target = targets[device]
   assert.ok(target)
@@ -94,13 +109,49 @@ async function run(device: string): Promise<void> {
     for (const [provider, number] of [['bca', '1234567890'], ['gopay', '081200000000'], ['mandiri', '1230000000001']]) {
       const first = provider === 'bca'
       if (!first) await press('#add-account')
-      if (provider === 'gopay') await check('picker')
+      if (provider === 'gopay') {
+        await check('picker')
+        if (touch) {
+          await toggleKeyboard()
+          await page.fill('#provider-search', 'btpn')
+          await check('search')
+          const { search, option, visible } = await page.evaluate(() => {
+            const box = (selector: string) => document.querySelector(selector)?.getBoundingClientRect()
+            return { search: box('#provider-search')?.bottom ?? Infinity, option: box('#provider-list .option')?.top ?? -1, visible: window.visualViewport?.height ?? 0 }
+          })
+          if (search > visible || option < 0) problems.push(`search: the field ends at ${search}px of ${visible}px and the result starts at ${option}px`)
+          await page.fill('#provider-search', '')
+          await toggleKeyboard()
+        }
+      }
       await press(`${first ? '#start-screen' : '#picker'} .option[data-provider=${provider}]`)
       await page.fill('#method-number', number ?? '')
       if (first) await page.fill('#method-holder', 'Rina Contoh')
       if (provider === 'bca' && touch) {
+        const size = page.viewportSize() ?? { width: 0, height: 0 }
+        const upright = size.width < size.height
+        if (upright) problems.push(...(await cutLines(page)).map((fault) => `form: ${fault}`))
+        // Some browsers make the page itself shorter for the keyboard.
+        await page.focus('#method-number')
+        await page.setViewportSize({ width: size.width, height: Math.round(size.height * 0.56) })
+        await check('keyboard-short-page')
+        problems.push(...(await cutLines(page)).map((fault) => `short page: ${fault}`))
+        await page.setViewportSize(size)
+        await page.fill('#method-number', '123456789')
+        for (const field of ['number', 'holder']) {
+          await page.focus(`#method-${field}`)
+          await toggleKeyboard()
+          await check(`keyboard-${field}`)
+          const { top, bottom, head, button, sheet, visible } = await page.evaluate(() => {
+            const input = document.activeElement?.getBoundingClientRect()
+            const box = (selector: string) => document.querySelector(selector)?.getBoundingClientRect()
+            return { top: input?.top ?? NaN, bottom: input?.bottom ?? NaN, head: box('#picker .dialog-head')?.bottom ?? NaN, button: box('#method-save')?.top ?? NaN, sheet: box('#picker')?.top ?? NaN, visible: window.visualViewport?.height ?? NaN }
+          })
+          if (!(top >= Math.max(head, sheet) - 1 && bottom <= Math.min(button, visible) + 1)) problems.push(`keyboard: the ${field} field at ${top}-${bottom}px is not between the title (${head}px) and Save (${button}px)`)
+          await toggleKeyboard()
+        }
+        await page.fill('#method-number', number ?? '')
         await toggleKeyboard()
-        await check('keyboard')
         const { sheet, save, visible } = await page.evaluate(() => {
           document.querySelector('#method-save')?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
           const box = (selector: string) => document.querySelector(selector)?.getBoundingClientRect()

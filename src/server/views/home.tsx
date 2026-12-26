@@ -38,7 +38,7 @@ export const HomeView: FC<{ t: Dict }> = ({ t }) => (
         <div class="slip-head"><h1 id="start-title">{t.startTitle}</h1></div>
         <div class="fields start">
           <OptionGrid options={optionGroups(t).popular} />
-          <button type="button" class="button quiet wide" id="start-more">{t.otherAccounts}</button>
+          <button type="button" class="button quiet wide" id="start-more"><Icon name="search" />{t.otherAccounts}</button>
           <p class="hint promise"><Icon name="lock" /><span>{t.onlyHere} {t.noPin} <a href="/privacy">{t.dataLink}</a></span></p>
         </div>
       </section>

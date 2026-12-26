@@ -5,7 +5,7 @@ import { Badge } from './badge.tsx'
 
 /** What a person can add: a bank, an e-wallet, a payment link or a QRIS code. */
 export type Choice = ProviderId | 'qris'
-export type Option = { id: Choice; label: string; detail: string } & BadgeLook
+export type Option = { id: Choice; label: string; detail: string; alias?: string } & BadgeLook
 
 const POPULAR: readonly Choice[] = ['bca', 'mandiri', 'bri', 'bni', 'gopay', 'dana', 'ovo', 'qris']
 

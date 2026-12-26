@@ -50,7 +50,7 @@ function parseNumber(provider: AccountProviderId, input: unknown): Result<string
   if (!/^\+?[\d\s.()-]+$/.test(input.trim())) return err(isEwalletId(provider) ? 'phoneInvalid' : 'numberLength')
   const number = normalizeNumber(provider, input)
   const { min, max } = accountProvider(provider).digits
-  if (isEwalletId(provider)) return /^08/.test(number) && number.length >= min && number.length <= max ? ok(number) : err('phoneInvalid')
+  if (isEwalletId(provider) && !number.startsWith('08')) return err('phoneInvalid')
   return number.length >= min && number.length <= max ? ok(number) : err('numberLength')
 }
 

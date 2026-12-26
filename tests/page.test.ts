@@ -30,6 +30,14 @@ describe('account numbers', () => {
     expect(account('ovo', '0215550000')).toEqual({ ok: false, error: [{ field: 'number', code: 'phoneInvalid' }] })
   })
 
+  test('tell a wrong length apart from a wrong start', () => {
+    expect(account('ovo', '0812345')).toEqual({ ok: false, error: [{ field: 'number', code: 'numberLength' }] })
+  })
+
+  test.each([['blu', '001200000000'], ['seabank', '901200000000'], ['jago', '100000000000'], ['jenius', '90010000000'], ['neo', '1000000000000000'], ['permata', '100000000']])('accept a %s number', (provider, number) => {
+    expect(account(provider, number)).toMatchObject({ ok: true, value: { number } })
+  })
+
   test('need a bank name only for other banks', () => {
     expect(account('other', '12345678')).toEqual({ ok: false, error: [{ field: 'customName', code: 'customNameRequired' }] })
     expect(account('other', '12345678', { customName: 'Bank Contoh' })).toMatchObject({ ok: true, value: { customName: 'Bank Contoh' } })

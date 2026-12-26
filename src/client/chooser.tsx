@@ -106,6 +106,8 @@ export function bindImageDialog(t: Dict): void {
     // No title: some versions of WhatsApp then send only the title.
     navigator.share({ files: [current.image], ...(text && { text }) }).catch(() => undefined)
   })
+  // A picture that is still being drawn must not open the sheet again.
+  $('#image', HTMLDialogElement).addEventListener('close', () => { drawing++ })
   const download = $('#image-download', HTMLElement)
   download.addEventListener('click', () => { takeText(download) })
 }

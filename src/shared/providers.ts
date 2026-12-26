@@ -1,36 +1,50 @@
+/** Numbers outside min and max are refused. A number that only differs from the usual length gets a question. */
+export type DigitRule = { min: number; max: number; usual?: number }
+
 type AccountProvider = {
   label: string
   /** A file in public/logos. Without one the badge shows the monogram. */
   logo?: string
   monogram: string
   color: string
-  digits: { min: number; max: number }
+  digits: DigitRule
+  /** Other names people search for. */
+  alias?: string
 }
 export type BadgeLook = { logo?: string; monogram: string; color: string }
 export const QRIS_BADGE: BadgeLook = { logo: 'qris', monogram: 'QRIS', color: '#b3142b' }
 
 type LinkRule = { host: string; path: RegExp; query?: string }
 
+/** For the big banks, where the sources agree. Any other length is a typing mistake. */
+const exactly = (count: number): DigitRule => ({ min: count, max: count })
+/** For banks where sources disagree or are few. A wrong guess here must not lock out a real customer. */
+const usually = (usual?: number): DigitRule => ({ min: 7, max: 16, ...(usual && { usual }) })
+
+/**
+ * Lengths checked in December 2026. BCA, Mandiri, BRI, BNI and BSI: OCBC's list, quoted by metrotvnews.com and idxchannel.com.
+ * blu: blubybcadigital.id. The range of the rest: docs.xendit.co/docs/payout-coverage-indonesia, which allows 7 to 16 for Permata.
+ */
 export const BANKS = {
-  bca: { label: 'BCA', logo: 'bca', code: '014', monogram: 'BCA', color: '#0060af', digits: { min: 10, max: 10 } },
-  mandiri: { label: 'Mandiri', logo: 'mandiri', code: '008', monogram: 'MDR', color: '#003d79', digits: { min: 13, max: 13 } },
-  bri: { label: 'BRI', logo: 'bri', code: '002', monogram: 'BRI', color: '#00529c', digits: { min: 15, max: 15 } },
-  bni: { label: 'BNI', logo: 'bni', code: '009', monogram: 'BNI', color: '#c74a00', digits: { min: 10, max: 10 } },
-  bsi: { label: 'BSI', logo: 'bsi', code: '451', monogram: 'BSI', color: '#007a72', digits: { min: 10, max: 10 } },
-  btn: { label: 'BTN', logo: 'btn', code: '200', monogram: 'BTN', color: '#1b4f9c', digits: { min: 10, max: 16 } },
-  cimb: { label: 'CIMB Niaga', logo: 'cimb', code: '022', monogram: 'CIMB', color: '#a00000', digits: { min: 12, max: 14 } },
-  danamon: { label: 'Danamon', logo: 'danamon', code: '011', monogram: 'BDI', color: '#b85000', digits: { min: 10, max: 12 } },
-  permata: { label: 'Permata', logo: 'permata', code: '013', monogram: 'PRM', color: '#4d7a00', digits: { min: 9, max: 16 } },
-  ocbc: { label: 'OCBC', logo: 'ocbc', code: '028', monogram: 'OCBC', color: '#d0021b', digits: { min: 10, max: 12 } },
-  maybank: { label: 'Maybank', logo: 'maybank', code: '016', monogram: 'MBB', color: '#5c4a00', digits: { min: 10, max: 12 } },
-  panin: { label: 'Panin', logo: 'panin', code: '019', monogram: 'PNB', color: '#14447f', digits: { min: 10, max: 12 } },
-  mega: { label: 'Bank Mega', logo: 'mega', code: '426', monogram: 'MEGA', color: '#a35200', digits: { min: 10, max: 16 } },
-  uob: { label: 'UOB', logo: 'uob', code: '023', monogram: 'UOB', color: '#002469', digits: { min: 10, max: 13 } },
-  jago: { label: 'Bank Jago', logo: 'jago', code: '542', monogram: 'JAGO', color: '#a34700', digits: { min: 10, max: 16 } },
-  seabank: { label: 'SeaBank', logo: 'seabank', code: '535', monogram: 'SEA', color: '#c23a00', digits: { min: 10, max: 16 } },
-  blu: { label: 'Blu by BCA Digital', logo: 'blu', code: '501', monogram: 'BLU', color: '#007a94', digits: { min: 10, max: 14 } },
-  jenius: { label: 'Jenius (SMBC)', logo: 'jenius', code: '213', monogram: 'JNS', color: '#00728f', digits: { min: 10, max: 14 } },
-  neo: { label: 'Neo Commerce', logo: 'neo', code: '490', monogram: 'BNC', color: '#7a5c00', digits: { min: 10, max: 16 } },
+  bca: { label: 'BCA', alias: 'bank central asia', logo: 'bca', code: '014', monogram: 'BCA', color: '#0060af', digits: exactly(10) },
+  mandiri: { label: 'Mandiri', logo: 'mandiri', code: '008', monogram: 'MDR', color: '#003d79', digits: exactly(13) },
+  bri: { label: 'BRI', alias: 'rakyat indonesia', logo: 'bri', code: '002', monogram: 'BRI', color: '#00529c', digits: exactly(15) },
+  bni: { label: 'BNI', alias: 'negara indonesia', logo: 'bni', code: '009', monogram: 'BNI', color: '#c74a00', digits: exactly(10) },
+  bsi: { label: 'BSI', alias: 'syariah indonesia', logo: 'bsi', code: '451', monogram: 'BSI', color: '#007a72', digits: exactly(10) },
+  btn: { label: 'BTN', alias: 'tabungan negara', logo: 'btn', code: '200', monogram: 'BTN', color: '#1b4f9c', digits: usually(16) },
+  cimb: { label: 'CIMB Niaga', logo: 'cimb', code: '022', monogram: 'CIMB', color: '#a00000', digits: usually(13) },
+  danamon: { label: 'Danamon', logo: 'danamon', code: '011', monogram: 'BDI', color: '#b85000', digits: usually(10) },
+  permata: { label: 'Permata', logo: 'permata', code: '013', monogram: 'PRM', color: '#4d7a00', digits: usually() },
+  ocbc: { label: 'OCBC', alias: 'nisp', logo: 'ocbc', code: '028', monogram: 'OCBC', color: '#d0021b', digits: usually(12) },
+  maybank: { label: 'Maybank', logo: 'maybank', code: '016', monogram: 'MBB', color: '#5c4a00', digits: usually(10) },
+  panin: { label: 'Panin', logo: 'panin', code: '019', monogram: 'PNB', color: '#14447f', digits: usually() },
+  mega: { label: 'Bank Mega', logo: 'mega', code: '426', monogram: 'MEGA', color: '#a35200', digits: usually(15) },
+  uob: { label: 'UOB', alias: 'tmrw', logo: 'uob', code: '023', monogram: 'UOB', color: '#002469', digits: usually() },
+  jago: { label: 'Bank Jago', logo: 'jago', code: '542', monogram: 'JAGO', color: '#a34700', digits: usually(12) },
+  seabank: { label: 'SeaBank', logo: 'seabank', code: '535', monogram: 'SEA', color: '#c23a00', digits: usually(12) },
+  blu: { label: 'Blu by BCA Digital', logo: 'blu', code: '501', monogram: 'BLU', color: '#007a94', digits: usually(12) },
+  jenius: { label: 'Jenius (SMBC)', alias: 'btpn', logo: 'jenius', code: '213', monogram: 'JNS', color: '#00728f', digits: usually(11) },
+  neo: { label: 'Neo Commerce', alias: 'bnc neobank', logo: 'neo', code: '490', monogram: 'BNC', color: '#7a5c00', digits: usually(16) },
 } as const satisfies Record<string, AccountProvider & { code: string }>
 
 export const OTHER_BANK = { label: 'Bank', monogram: 'BANK', color: '#4a5068', digits: { min: 6, max: 20 } } satisfies AccountProvider

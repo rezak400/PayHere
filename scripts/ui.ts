@@ -43,6 +43,30 @@ const noSideScroll = async (page: Page, name: string) => {
   const extra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   assert.ok(extra <= 0, `${name} scrolls sideways by ${extra}px`)
 }
+/** Older messages may scroll away, but both accounts must stay in view at the end of the story. */
+const answerFits = async (page: Page, name: string) => {
+  const cut = await page.evaluate(() => {
+    const top = (selector: string) => document.querySelector(selector)?.getBoundingClientRect().top ?? NaN
+    return top('.wa-chat') - top('.wa-bubble.me')
+  })
+  assert.ok(cut <= 0, `${name}: the answer is cut off by ${cut}px`)
+}
+/** The picture that people recolor at the end must be in view. */
+const pictureFits = async (page: Page, name: string) => {
+  const cut = await page.evaluate(() => {
+    const top = (selector: string) => document.querySelector(selector)?.getBoundingClientRect().top ?? NaN
+    return top('.wa-chat') - top('.with-picture .picture')
+  })
+  assert.ok(cut <= 0, `${name}: the picture is cut off by ${cut}px`)
+}
+/** All four accounts must be in view, or nobody sees that there is a choice. */
+const rowsFit = async (page: Page, name: string) => {
+  const over = await page.evaluate(() => {
+    const box = (selector: string) => document.querySelector(selector)?.getBoundingClientRect()
+    return (box('.mini li:last-child')?.bottom ?? NaN) - (box('.mini-share')?.top ?? NaN)
+  })
+  assert.ok(over <= 1, `${name}: the last account is hidden by ${over}px`)
+}
 
 if (origin.startsWith('https:')) {
   const plain = await fetch(origin.replace('https:', 'http:'), { redirect: 'manual' })
@@ -54,10 +78,75 @@ if (origin.startsWith('https:')) {
 const page = await open()
 await page.goto(origin)
 await page.evaluate(() => document.fonts.ready)
-await noSideScroll(page, 'landing')
-await shot(page, 'landing')
+await noSideScroll(page, 'story')
 
-// The welcome screen is the first step: a bank, a number and a name, and the message is ready.
+// The story plays by itself, waits when asked, and jumps to a step.
+const beat = () => page.getAttribute('#story-stage', 'data-beat')
+const waitForBeat = (name: string) => page.waitForSelector(`#story-stage[data-beat=${name}]`, { timeout: 8000 })
+await waitForBeat('try-bca')
+await page.click('#story-control')
+assert.equal(await page.textContent('.control-label'), 'Play')
+await page.waitForTimeout(2200)
+assert.equal(await beat(), 'try-bca')
+await page.click('[data-step="1"]')
+const ticked = () => page.locator('.mini .picked').evaluateAll((rows) => rows.map((row) => row.getAttribute('data-account')).join())
+await waitForBeat('pick-mandiri')
+assert.equal(await ticked(), 'bca,gopay,mandiri')
+await waitForBeat('drop-gopay')
+assert.equal(await ticked(), 'bca,mandiri')
+assert.equal(await page.textContent('.count.on'), 'Share to WhatsApp (2)')
+await page.click('[data-step="2"]')
+assert.equal(await beat(), 'share')
+assert.equal(await page.textContent('.story-steps [aria-current]'), '3Tap the WhatsApp button, choose your friend, and send.')
+await waitForBeat('thanks')
+assert.equal(await page.isVisible('.wa-bubble.them.as-text'), true)
+assert.match((await page.textContent('.wa-bubble.me')) ?? '', /1234567890[^]*Mandiri[^]*1230000000001/)
+assert.doesNotMatch((await page.textContent('.wa-bubble.me')) ?? '', /GoPay|QRIS/)
+await shot(page, 'story', false)
+await waitForBeat('sheet')
+assert.equal(await page.isVisible('#story-themes'), true)
+await waitForBeat('purple')
+assert.equal(await page.getAttribute('.mini', 'data-theme'), 'purple')
+assert.equal(await page.getAttribute('html', 'data-theme'), 'pink')
+await waitForBeat('picture')
+await page.waitForTimeout(500)
+await shot(page, 'story-picture', false)
+assert.equal(await page.isVisible('.with-picture .picture'), true)
+assert.match((await page.textContent('.with-picture .caption')) ?? '', /1234567890/)
+assert.equal(await page.isVisible('#story-themes'), false)
+await waitForBeat('colors')
+assert.equal(await page.textContent('.control-label'), 'Watch again')
+await pictureFits(page, 'a common phone')
+await page.locator('#story-themes .theme[data-theme=blue]').click()
+assert.equal(await page.getAttribute('html', 'data-theme'), 'blue')
+await page.waitForTimeout(800)
+await shot(page, 'story-themes', false)
+await page.locator('#story-themes .theme[data-theme=pink]').click()
+await page.click('#story-control')
+assert.equal(await beat(), 'ask')
+await page.click('#story-start')
+await page.waitForSelector('#start-screen:not([hidden])')
+assert.equal(await page.isVisible('#story-screen'), false)
+await page.goBack()
+await page.waitForSelector('#story-screen:not([hidden])')
+await page.click('#story-start')
+await noSideScroll(page, 'start')
+await shot(page, 'start')
+const still = await open({ viewport: { width: 320, height: 568 }, reducedMotion: 'reduce' })
+await still.goto(origin)
+await still.waitForSelector('#story-stage[data-beat=thanks]')
+await answerFits(still, 'a 320 px phone')
+await rowsFit(still, 'a 320 px phone')
+await shot(still, 'story-320', false)
+await still.locator('#story-themes .theme[data-theme=pink]').evaluate((label) => { label.querySelector('input')?.dispatchEvent(new Event('change', { bubbles: true })) })
+await still.waitForSelector('#story-stage[data-beat=colors]')
+await pictureFits(still, 'a 320 px phone')
+await still.setViewportSize({ width: 390, height: 797 })
+await pictureFits(still, 'a 390 by 797 phone')
+await still.context().close()
+ok('the story shows the use case first, and stays still for people who turn motion off')
+
+// The first step after it: a bank, a number and a name, and the message is ready.
 await page.click('#start-screen [data-provider=bca]')
 await page.click('#method-save')
 assert.equal(await page.textContent('#method-number-error'), 'Enter the number.')
@@ -122,11 +211,11 @@ await page.click('#save')
 await page.waitForSelector('#chooser')
 await page.reload()
 await page.waitForSelector('#chooser')
-assert.equal(await page.isVisible('#start-screen'), false)
-assert.equal(await page.locator('.choice').count(), 4)
+assert.equal(await page.isVisible('#story-screen'), false)
+assert.equal(await page.locator('.choices .choice').count(), 4)
 assert.equal(await page.getAttribute('#whatsapp', 'href'), null)
-await page.locator('.choice').nth(0).click()
-await page.locator('.choice').nth(1).click()
+await page.locator('.choices .choice').nth(0).click()
+await page.locator('.choices .choice').nth(1).click()
 await page.fill('#amount', '150000')
 await page.click('[data-occasion=Dinner]')
 assert.equal(await page.inputValue('#amount'), '150.000')
@@ -178,6 +267,42 @@ for (const [theme, desk, accent] of [['green', '#cfeac2', '#14663a'], ['night', 
   await shot(page, `image-${theme}`, false)
 }
 ok('one theme colors the app and the image')
+
+// This browser has no share sheet, so the test stands in for it and keeps what the app hands over.
+await page.evaluate(() => {
+  const shared: { files: string[]; text: string | null; title: string | null }[] = []
+  Object.assign(window, { shared })
+  Object.assign(navigator, {
+    canShare: () => true,
+    share: async ({ files = [], text, title }: ShareData) => { shared.push({ files: files.map((file) => file.type), text: text ?? null, title: title ?? null }) },
+  })
+})
+const both = `Hi, here is how to pay Rina Contoh:\n\n*BCA* (Bank code 014)\n1234567890\nRina Contoh`
+const lastShare = () => page.evaluate(() => (window as unknown as { shared: { files: string[]; text: string | null; title: string | null }[] }).shared.at(-1))
+const clipboard = () => page.evaluate(() => navigator.clipboard.readText())
+await page.check('[name=image-theme][value=green]', { force: true })
+await page.waitForSelector('#image-share:not([hidden])')
+await shot(page, 'image-share', false)
+await page.evaluate(() => navigator.clipboard.writeText('before'))
+await page.click('#image-share')
+await page.waitForFunction(() => document.querySelector('#announce')?.textContent === 'Copied')
+const withText = await lastShare()
+assert.deepEqual([withText?.files, withText?.title], [['image/png'], null])
+const caption = withText?.text ?? ''
+assert.ok(caption.startsWith(both), caption)
+assert.match(caption, /Scan the QR code in the image\.[^]*Amount: Rp150\.000\nFor: Dinner$/)
+assert.equal(await clipboard(), caption)
+await page.click('#image .with-text')
+await page.evaluate(() => navigator.clipboard.writeText('before'))
+await page.click('#image-share')
+assert.deepEqual(await lastShare(), { files: ['image/png'], text: null, title: null })
+await Promise.all([page.waitForEvent('download'), page.click('#image-download')])
+assert.equal(await clipboard(), 'before')
+await page.click('#image .with-text')
+await Promise.all([page.waitForEvent('download'), page.click('#image-download')])
+await page.waitForFunction((text) => navigator.clipboard.readText().then((copied) => copied === text), caption)
+await page.check('[name=image-theme][value=pink]', { force: true })
+ok('the image goes with the WhatsApp text, or alone')
 await page.click('#image [data-close]')
 await page.click('#pick-all')
 assert.equal(await page.getAttribute('#whatsapp', 'aria-disabled'), 'true')
@@ -237,10 +362,11 @@ const darkState = { ...state, origins: state.origins.map((site) => ({ ...site, l
 await page.click('a[href="#edit"]')
 await page.click('[data-open=delete]')
 await page.click('#delete-yes')
-await page.waitForSelector('#start-screen:not([hidden])')
+await page.waitForSelector('#story-screen:not([hidden])')
 assert.deepEqual(await page.evaluate(() => Object.keys(localStorage)), ['pay:theme'])
 ok('deleting removes every account from the browser')
 
+await page.click('#story-start')
 await page.click('#start-more')
 await page.click('#picker .option[data-provider=kofi]')
 await page.fill('#method-url', 'ko-fi.com/rina')
@@ -268,8 +394,8 @@ for (const [name, options, path] of [
   await view.evaluate(() => document.fonts.ready)
   if (name.endsWith('dark')) assert.equal(await view.getAttribute('html', 'data-theme'), 'night')
   if (options && 'storageState' in options) {
-    await view.locator('.choice').nth(0).click()
-    await view.locator('.choice').nth(3).click()
+    await view.locator('.choices .choice').nth(0).click()
+    await view.locator('.choices .choice').nth(3).click()
     await view.click('#make-image')
     await view.waitForSelector('#image[open]')
     const [file] = await Promise.all([view.waitForEvent('download'), view.click('#image-download')])
@@ -282,6 +408,14 @@ for (const [name, options, path] of [
   await view.context().close()
 }
 for (const code of localeCodes) {
+  const fresh = await open({ viewport: { width: 360, height: 740 }, reducedMotion: 'reduce' })
+  await fresh.goto(`${origin}/?lang=${code}`)
+  await fresh.waitForSelector('#story-stage[data-beat=thanks]')
+  await noSideScroll(fresh, `${code} story`)
+  await answerFits(fresh, code)
+  await rowsFit(fresh, code)
+  await shot(fresh, `story-${code}`, false)
+  await fresh.context().close()
   const view = await open({ viewport: { width: 360, height: 740 }, storageState: state })
   await view.goto(`${origin}/?lang=${code}`)
   await view.click('#pick-all')

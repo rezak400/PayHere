@@ -23,8 +23,7 @@ for (const locale of localeCodes) {
       const png: Blob = await drawCard({
         text, locale, title, label,
         methods: [
-          ...examplePage.methods,
-          { id: 'aaa1', kind: 'account', provider: 'mandiri', number: '', holder: '' },
+          ...examplePage.methods.filter(({ kind }: { kind: string }) => kind === 'account'),
           { id: 'aaa2', kind: 'account', provider: 'dana', number: '', holder: '' },
           { id: 'aaa3', kind: 'qris', payload: '' },
         ],

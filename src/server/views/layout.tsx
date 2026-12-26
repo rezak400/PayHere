@@ -4,6 +4,7 @@ import type { Dict } from '../../shared/i18n/en.ts'
 import { LOCALES, localeCodes, type Locale } from '../../shared/locales.ts'
 import type { Boot } from '../../ui/boot.ts'
 import { Icon } from '../../ui/icons.tsx'
+import { Mark } from '../../ui/mark.tsx'
 import { metaTags, type Meta } from '../meta.ts'
 
 const asset = (dev: string, built: string): string => (import.meta.env.DEV ? dev : built)
@@ -23,13 +24,6 @@ type LayoutProps = {
   boot?: Boot
   children?: Child
 }
-
-const Mark: FC = () => (
-  <svg class="mark" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
-    <path fill="#2536d9" d="M5 2h22a2 2 0 0 1 2 2v25l-3.3-2.6-3.3 2.6-3.2-2.6L16 29l-3.2-2.6L9.6 29l-3.3-2.6L3 29V4a2 2 0 0 1 2-2Z" />
-    <path stroke="#fff" stroke-width="3" stroke-linecap="round" d="M9 10h14M9 17h8" />
-  </svg>
-)
 
 export const LanguageMenu: FC<{ t: Dict; locale: Locale; here: string }> = ({ t, locale, here }) => (
   <details class="lang">

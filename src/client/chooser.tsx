@@ -2,25 +2,13 @@ import type { FC } from 'hono/jsx'
 import { fill } from '../shared/i18n/fill.ts'
 import type { Dict } from '../shared/i18n/en.ts'
 import type { Locale } from '../shared/locales.ts'
-import { isMethodId, MAX_METHODS, methodBadge, methodLabel, type MethodId, type Page, type PaymentMethod } from '../shared/page.ts'
-import { parseQris } from '../shared/qris.ts'
+import { isMethodId, MAX_METHODS, methodBadge, methodLabel, methodSummary, type MethodId, type Page, type PaymentMethod } from '../shared/page.ts'
 import { MAX_NOTE, shareText, whatsappUrl, type PayRequest } from '../shared/share.ts'
-import { cleanText, groupDigits, groupThousands } from '../shared/text.ts'
+import { cleanText, groupThousands } from '../shared/text.ts'
 import { Badge } from '../ui/badge.tsx'
 import { Icon } from '../ui/icons.tsx'
 import { Message } from '../ui/message.tsx'
 import { $, copy, find, render } from './dom.ts'
-
-export function methodSummary(method: PaymentMethod): { number: string; holder: string } {
-  switch (method.kind) {
-    case 'account': return { number: groupDigits(method.number).join(' '), holder: method.holder }
-    case 'link': return { number: method.url.replace('https://', ''), holder: '' }
-    case 'qris': {
-      const qris = parseQris(method.payload)
-      return { number: '', holder: qris.ok ? qris.value.merchant : '' }
-    }
-  }
-}
 
 /** What is ticked and typed. It outlives a redraw, so adding an account keeps it. */
 export type Selection = { picked: Set<MethodId>; amount: number; note: string }
@@ -94,7 +82,8 @@ const Chooser: FC<{ t: Dict; page: Page; selection: Selection }> = ({ t, page, s
 )
 
 let objectUrl = ''
-let currentImage: File | undefined
+/** The open image, and the message that can go with it. */
+let current: { image: File; text: string } | undefined
 /** Draws the open image again, after the theme changed. */
 let redraw: (() => Promise<void>) | undefined
 let drawing = 0
@@ -103,20 +92,33 @@ export async function refreshImage(): Promise<void> {
   if ($('#image', HTMLDialogElement).open) await redraw?.()
 }
 
-export function bindImageDialog(): void {
-  $('#image-share', HTMLElement).addEventListener('click', () => {
-    if (currentImage) navigator.share({ files: [currentImage] }).catch(() => undefined)
+export function bindImageDialog(t: Dict): void {
+  /** Also copies the message, because some apps drop the text beside an image, and a download has no text. */
+  const takeText = (button: HTMLElement): string | undefined => {
+    if (!current || !$('#image-text', HTMLInputElement).checked) return undefined
+    void copy(button, current.text, t)
+    return current.text
+  }
+  const share = $('#image-share', HTMLElement)
+  share.addEventListener('click', () => {
+    if (!current) return
+    const text = takeText(share)
+    // No title: some versions of WhatsApp then send only the title.
+    navigator.share({ files: [current.image], ...(text && { text }) }).catch(() => undefined)
   })
+  const download = $('#image-download', HTMLElement)
+  download.addEventListener('click', () => { takeText(download) })
 }
 
 /** Shows the image before it is shared. In-app browsers ignore downloads, and there a long press still saves it. */
-function showImage(png: Blob, alt: string): void {
+function showImage(png: Blob, alt: string, text: string): void {
   URL.revokeObjectURL(objectUrl)
   objectUrl = URL.createObjectURL(png)
-  currentImage = new File([png], 'rekening.png', { type: 'image/png' })
+  const image = new File([png], 'rekening.png', { type: 'image/png' })
+  current = { image, text }
   Object.assign($('#image-preview', HTMLImageElement), { src: objectUrl, alt })
   $('#image-download', HTMLAnchorElement).href = objectUrl
-  $('#image-share', HTMLElement).hidden = !navigator.canShare?.({ files: [currentImage] })
+  $('#image-share', HTMLElement).hidden = !navigator.canShare?.({ files: [image] })
   const dialog = $('#image', HTMLDialogElement)
   if (!dialog.open) dialog.showModal()
 }
@@ -199,7 +201,7 @@ export function showChooser(root: Element, { t, locale, page, selection: ask, on
       const turn = ++drawing
       const png = await drawSlip({ t, locale, page: selection, request: request() })
       // Quick theme changes overlap, and only the last one counts.
-      if (turn === drawing) showImage(png, fill(t.shareGreeting, { name: page.name }))
+      if (turn === drawing) showImage(png, fill(t.shareGreeting, { name: page.name }), shareText(t, selection, request(), { withImage: true }))
     }
     await redraw()
   })

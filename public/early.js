@@ -1,4 +1,4 @@
-// Runs before the first paint, so a saved theme never flashes and saved accounts do not show the welcome screen first.
+// Runs before the first paint, so a saved theme never flashes and saved accounts do not show the story first.
 // The storage names match src/client/store.ts.
 (() => {
   const root = document.documentElement

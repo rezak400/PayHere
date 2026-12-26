@@ -4,7 +4,7 @@ import {
 } from './providers.ts'
 import { parseQris, type QrisError } from './qris.ts'
 import { err, isRecord, ok, type Result } from './result.ts'
-import { cleanText } from './text.ts'
+import { cleanText, groupDigits } from './text.ts'
 
 /** Tells the methods of one page apart. It never leaves the browser. */
 export type MethodId = string & { readonly __brand: 'MethodId' }
@@ -127,5 +127,16 @@ export function methodBadge(method: PaymentMethod): BadgeLook {
     case 'account': return accountProvider(method.provider)
     case 'link': return LINKS[method.provider]
     case 'qris': return QRIS_BADGE
+  }
+}
+
+export function methodSummary(method: PaymentMethod): { number: string; holder: string } {
+  switch (method.kind) {
+    case 'account': return { number: groupDigits(method.number).join(' '), holder: method.holder }
+    case 'link': return { number: method.url.replace('https://', ''), holder: '' }
+    case 'qris': {
+      const qris = parseQris(method.payload)
+      return { number: '', holder: qris.ok ? qris.value.merchant : '' }
+    }
   }
 }

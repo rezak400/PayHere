@@ -1,6 +1,6 @@
 import type { FC } from 'hono/jsx'
 import type { Dict } from '../shared/i18n/en.ts'
-import { methodBadge, methodLabel, parsePage, type Page, type PageIssue, type PaymentMethod } from '../shared/page.ts'
+import { methodBadge, methodLabel, methodSummary, parsePage, type Page, type PageIssue, type PaymentMethod } from '../shared/page.ts'
 import { isAccountProviderId, isLinkId } from '../shared/providers.ts'
 import { shareText } from '../shared/share.ts'
 import { Badge } from '../ui/badge.tsx'
@@ -8,11 +8,12 @@ import type { Boot } from '../ui/boot.ts'
 import { Icon } from '../ui/icons.tsx'
 import { Message } from '../ui/message.tsx'
 import type { Choice } from '../ui/options.tsx'
-import { bindImageDialog, methodSummary, refreshImage, showChooser, type Selection } from './chooser.tsx'
+import { bindImageDialog, refreshImage, showChooser, type Selection } from './chooser.tsx'
 import { $, bindPage, find, readBoot, render, toast } from './dom.ts'
 import { errorText } from './messages.ts'
 import { openPicker } from './provider-picker.tsx'
 import { forgetAccounts, savedPage, savePage } from './store.ts'
+import { bindStory } from './story.ts'
 import { bindThemes } from './theme.ts'
 
 type Draft = { name: string; methods: PaymentMethod[] }
@@ -23,6 +24,7 @@ let saved: Page | undefined = savedPage()
 /** The copy the edit screen works on until it is saved. */
 let draft: Draft = { name: '', methods: [] }
 const selection: Selection = { picked: new Set(), amount: 0, note: '' }
+const story = bindStory(t)
 
 const MethodRow: FC<{ t: Dict; method: PaymentMethod; index: number; total: number }> = ({ t, method, index, total }) => {
   const label = methodLabel(method)
@@ -161,12 +163,14 @@ function bindForm(): void {
   })
 }
 
-/** The hash holds the screen, so the back button of a phone leaves the form. */
+/** The hash holds the screen, so the back button of a phone returns to the one before. */
 function showScreen(): void {
-  const screen = !saved ? 'start' : location.hash === '#edit' ? 'form' : 'chooser'
-  for (const name of ['start', 'form', 'chooser']) $(`#${name}-screen`, HTMLElement).hidden = name !== screen
+  const screen = saved ? (location.hash === '#edit' ? 'form' : 'chooser') : location.hash === '#start' ? 'start' : 'story'
+  for (const name of ['story', 'start', 'form', 'chooser']) $(`#${name}-screen`, HTMLElement).hidden = name !== screen
   document.body.classList.toggle('choosing', screen === 'chooser')
   document.documentElement.classList.remove('returning')
+  if (screen === 'story') story.start()
+  else story.stop()
 
   const chooser = $('#chooser-screen', HTMLElement)
   if (saved && screen === 'chooser') return showChooser(chooser, { t, locale, page: saved, selection, onAdd: () => addAccount() })
@@ -181,7 +185,7 @@ function showScreen(): void {
 
 bindPage()
 bindThemes(() => void refreshImage())
-bindImageDialog()
+bindImageDialog(t)
 bindStart()
 bindForm()
 showScreen()

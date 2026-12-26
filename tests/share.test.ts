@@ -59,6 +59,11 @@ Amount: Rp50.000
 For: Dinner`)
   })
 
+  test('points at the QR code in the image when both are sent together', () => {
+    const chosen = page([{ kind: 'qris', payload: fakeQris() }])
+    expect(shareText(dictionaries.en, chosen, {}, { withImage: true })).toBe('Hi, here is how to pay Rina Contoh:\n\n*QRIS*\nWARUNG CONTOH\nScan the QR code in the image.')
+  })
+
   test('leaves out what was not asked for', () => {
     const chosen = page([{ kind: 'link', provider: 'paypal', url: 'paypal.me/rina' }])
     expect(shareText(dictionaries.id, chosen, {})).toBe('Halo, ini rekening Rina Contoh:\n\n*PayPal.me*\nhttps://paypal.me/rina')

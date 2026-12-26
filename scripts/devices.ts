@@ -78,9 +78,16 @@ async function run(device: string): Promise<void> {
       await page.screenshot({ path: `${shots}/${device}-${screen}.png`, animations: 'disabled' })
     }
 
+    // Real phones have a share sheet, so the image dialog must fit with its button.
+    if (touch) await page.addInitScript(() => { Object.assign(navigator, { canShare: () => true }) })
     await page.goto(origin)
     await page.evaluate(() => document.fonts.ready)
-    await check('landing')
+    await check('story')
+    const covered = await page.evaluate(() => (document.querySelector('.story-steps [aria-current]')?.getBoundingClientRect().bottom ?? 0) - (document.querySelector('.story-go')?.getBoundingClientRect().top ?? 0))
+    if (covered > 0 && (page.viewportSize()?.height ?? 0) > 500) problems.push(`story: the button covers the current step by ${covered}px`)
+    await press('#story-start')
+    await page.waitForSelector('#start-screen:not([hidden])')
+    await check('start')
     for (const [provider, number] of [['bca', '1234567890'], ['gopay', '081200000000'], ['mandiri', '1230000000001']]) {
       const first = provider === 'bca'
       if (!first) await press('#add-account')
@@ -105,9 +112,9 @@ async function run(device: string): Promise<void> {
       await page.waitForSelector('#chooser')
       if (first) await check('first-ready')
     }
-    assert.equal(await page.locator('.choice').count(), 3)
-    assert.equal(await page.locator('.choice :checked').count(), 3)
-    await page.locator('.choice').nth(2)[touch ? 'tap' : 'click']()
+    assert.equal(await page.locator('.choices .choice').count(), 3)
+    assert.equal(await page.locator('.choices :checked').count(), 3)
+    await page.locator('.choices .choice').nth(2)[touch ? 'tap' : 'click']()
     await page.fill('#amount', '150000')
     await page.fill('#note', 'Makan malam')
     await check('chooser')
@@ -135,7 +142,10 @@ async function run(device: string): Promise<void> {
     await press('#make-image')
     await page.waitForSelector('#image[open]')
     await page.evaluate(() => document.querySelector<HTMLImageElement>('#image-preview')?.decode())
+    if (touch) assert.equal(await page.isVisible('#image-share'), true)
     await check('image')
+    const below = await page.evaluate(() => { const sheet = document.querySelector('#image'); return sheet ? sheet.scrollHeight - sheet.clientHeight : NaN })
+    if (below > 0 && (page.viewportSize()?.height ?? 0) > 600) problems.push(`image: the dialog needs ${below}px of scrolling`)
     await press('#image .theme[data-theme=blue]')
     assert.equal(await page.getAttribute('html', 'data-theme'), 'blue')
     await check('image-blue')

@@ -1,38 +1,43 @@
 import type { FC } from 'hono/jsx'
 import type { Dict } from '../../shared/i18n/en.ts'
 import { MAX_NAME } from '../../shared/page.ts'
-import { shareText } from '../../shared/share.ts'
 import { DialogHead } from '../../ui/dialog.tsx'
 import { examplePage } from '../../ui/example.ts'
 import { Icon } from '../../ui/icons.tsx'
-import { Message } from '../../ui/message.tsx'
 import { optionGroups, OptionGrid } from '../../ui/options.tsx'
+import { StoryStage, StorySteps, StoryThemes } from '../../ui/story.tsx'
 import { ThemePicker } from '../../ui/theme-picker.tsx'
 
-/** The script shows one of three screens: the welcome, the saved accounts, or the form that edits them. */
+/** The script shows one of four screens: the story and the first account for a new visitor, then the saved accounts and the form that edits them. */
 export const HomeView: FC<{ t: Dict }> = ({ t }) => (
   <>
     <div id="chooser-screen" class="workbench" hidden />
-    <div id="start-screen" class="workbench">
+    <div id="story-screen" class="workbench story">
       <section class="hero">
-        <h1>{t.heroTitle.split(/(?<=[.。])\s*/).filter(Boolean).map((sentence) => <span>{sentence} </span>)}</h1>
-        <p class="lead">{t.heroBody}</p>
-        <p class="promise"><Icon name="lock" />{t.onlyHere}</p>
+        <h1>{t.storyTitle.split(/(?<=[?？؟])\s*/).map((sentence) => <span>{sentence} </span>)}</h1>
       </section>
+      <div class="story-stage">
+        <StoryStage t={t} />
+        <StoryThemes t={t} />
+        <button type="button" class="story-control" id="story-control">
+          {(['pause', 'play', 'again'] as const).map((name) => <span data-icon={name} hidden={name !== 'pause'}><Icon name={name} /></span>)}
+          <span class="control-label">{t.pause}</span>
+        </button>
+      </div>
+      <StorySteps t={t} />
+      <div class="story-go">
+        <a class="button wide large" id="story-start" href="#start">{t.storyStart}</a>
+        <noscript><p class="error">{t.needsScript}</p></noscript>
+      </div>
+      <p class="story-once">{t.storyOnce}</p>
+    </div>
+    <div id="start-screen" class="workbench single" hidden>
       <section class="slip form" aria-labelledby="start-title">
-        <div class="slip-head"><h2 id="start-title">{t.startTitle}</h2></div>
+        <div class="slip-head"><h1 id="start-title">{t.startTitle}</h1></div>
         <div class="fields start">
           <OptionGrid options={optionGroups(t).popular} />
           <button type="button" class="button quiet wide" id="start-more">{t.otherAccounts}</button>
-          <p class="hint center">{t.noPin} <a href="/privacy">{t.dataLink}</a></p>
-          <noscript><p class="error">{t.needsScript}</p></noscript>
-        </div>
-      </section>
-      <section class="preview" aria-labelledby="example-title">
-        <h2 class="preview-title" id="example-title">{t.example}</h2>
-        <div class="chat intro">
-          <p class="bubble them">{t.chatQuestion}</p>
-          <Message text={shareText(t, examplePage, {})} />
+          <p class="hint promise"><Icon name="lock" /><span>{t.onlyHere} {t.noPin} <a href="/privacy">{t.dataLink}</a></span></p>
         </div>
       </section>
     </div>
@@ -87,6 +92,10 @@ export const HomeView: FC<{ t: Dict }> = ({ t }) => (
       <img id="image-preview" alt="" />
       <ThemePicker t={t} name="image-theme" compact />
       <p class="hint center">{t.holdToSave}</p>
+      <label class="choice with-text">
+        <input type="checkbox" id="image-text" checked />
+        <span class="choice-text"><b>{t.withText}</b><span class="hint">{t.withTextHint}</span></span>
+      </label>
       <div class="actions">
         <button type="button" class="button wide" id="image-share" hidden><Icon name="share" />{t.shareImage}</button>
         <a class="button quiet wide" id="image-download" download="rekening.png"><Icon name="download" />{t.download}</a>
